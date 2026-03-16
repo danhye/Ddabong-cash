@@ -2,12 +2,6 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
-            steps {
-                git branch: 'develop', url: 'YOUR_GITLAB_REPO_URL'
-            }
-        }
-
         stage('Deploy') {
             steps {
                 sh 'chmod +x infra/deploy.sh'
