@@ -1,8 +1,8 @@
 #!/bin/bash
 
-echo"Deploy start"
+echo "Deploy start"
 
-docker compose-f infra/docker-compose.yml down
-docker compose-f infra/docker-compose.yml up-d
+docker-compose -f infra/docker-compose.yml down
+docker-compose -f infra/docker-compose.yml up -d
 
-echo"Deploy complete"
+echo "Deploy complete"
