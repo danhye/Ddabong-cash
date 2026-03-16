@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   nginx:
     image: nginx:latest
@@ -30,12 +28,15 @@ services:
       - "8000:8000"
 
   jenkins:
-    image: jenkins/jenkins:lts
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.jenkins
     container_name: jenkins
     ports:
       - "8081:8080"
     volumes:
       - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   jenkins_home:
