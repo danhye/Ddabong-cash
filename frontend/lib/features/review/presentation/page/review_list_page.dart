@@ -1,1 +1,45 @@
-// stub for lib/features/review/presentation/page/review_list_page.dart
+import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_page_shell.dart';
+import '../widget/review_card.dart';
+
+class ReviewListPage extends StatelessWidget {
+  const ReviewListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPageShell(
+      title: '리뷰',
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: const [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(selected: true, onSelected: _noop, label: Text('전체')),
+              FilterChip(selected: false, onSelected: _noop, label: Text('사진 리뷰')),
+              FilterChip(selected: false, onSelected: _noop, label: Text('보상 높은순')),
+            ],
+          ),
+          SizedBox(height: 16),
+          ReviewCard(
+            nickname: '푸드덕후',
+            date: '오늘',
+            content: '바삭하고 따뜻하게 와서 만족했어요. 소스도 넉넉하고 배달도 빨랐습니다.',
+            rewardLabel: '작성 보상 +350R',
+          ),
+          SizedBox(height: 12),
+          ReviewCard(
+            nickname: '매운맛좋아',
+            date: '어제',
+            content: '양념이 진하고 맛있어요. 다음에는 순살도 먹어볼게요.',
+            rewardLabel: '좋아요 보상 가능',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void _noop(bool _) {}
