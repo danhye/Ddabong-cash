@@ -1,0 +1,1 @@
+# store_ai_report mapping\nfrom app.db.base import Base\nfrom sqlalchemy import Column, Integer, Text\nclass StoreAIReport(Base):\n    __tablename__ = 'store_ai_report'\n    id = Column(Integer, primary_key=True, index=True)\n
