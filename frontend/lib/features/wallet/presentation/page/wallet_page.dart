@@ -14,7 +14,7 @@ class WalletPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        const WalletBalanceCard(balance: '1,280R', pending: '120R'),
+        const WalletBalanceCard(balance: '12,800원', pending: '1,200원'),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -33,19 +33,6 @@ class WalletPage extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        const SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('리워드 사용 방식', style: TextStyle(fontWeight: FontWeight.w800)),
-              SizedBox(height: 8),
-              Text(
-                '1) 리뷰/좋아요 보상 적립 → 2) 서버 지갑 보관 → 3) 내 계좌로 환전 신청',
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 20),
         Row(
           children: [
@@ -63,21 +50,21 @@ class WalletPage extends StatelessWidget {
         const RewardTransactionTile(
           title: '리뷰 작성 보상',
           date: '오늘 18:49',
-          amount: '+350R',
+          amount: '+1,500원',
           status: '지급 완료',
         ),
         const Divider(),
         const RewardTransactionTile(
           title: '리뷰 좋아요 보상',
           date: '오늘 21:10',
-          amount: '+40R',
+          amount: '+500원',
           status: '지급 완료',
         ),
         const Divider(),
         const RewardTransactionTile(
           title: '환전 신청',
           date: '03.18 09:24',
-          amount: '-400R',
+          amount: '-10,000원',
           status: '입금 대기',
         ),
       ],

@@ -52,19 +52,6 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        const SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('계정/지갑 정책', style: TextStyle(fontWeight: FontWeight.w800)),
-              SizedBox(height: 8),
-              Text(
-                '사용자 지갑은 서버에서 자동 관리되며, 사용자는 환전 계좌와 보상 내역만 확인합니다.',
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 16),
         OutlinedButton(
           style: OutlinedButton.styleFrom(

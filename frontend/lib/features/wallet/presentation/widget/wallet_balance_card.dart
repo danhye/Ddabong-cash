@@ -17,36 +17,38 @@ class WalletBalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F9D58), Color(0xFF45B97C)],
+        color: AppColors.brandSoft.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFF1A237E),
+          width: 1.5,
         ),
-        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             '출금 가능 리워드',
-            style: TextStyle(color: Colors.white70),
+            style: TextStyle(color: Color(0xFF1A237E), fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
             balance,
             style: const TextStyle(
-              color: Colors.white,
+              color: Color(0xFF1A237E),
               fontSize: 32,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            '정산 대기: $pending',
-            style: const TextStyle(color: Colors.white),
+            '입금 대기: $pending',
+            style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
           const Text(
-            '지갑 주소 생성/보관은 서버가 자동 처리합니다.',
-            style: TextStyle(color: Colors.white70),
+            '✅ 리뷰 인증이 완료되면 내 계좌로 입금할 수 있게 전환돼요.',
+            style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.4),
           ),
         ],
       ),

@@ -13,15 +13,15 @@ class OrderCreatePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('주문서')),
+      appBar: AppBar(title: const Text('장바구니')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-              children: const [
-                SectionCard(
+              children: [
+                const SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -31,53 +31,64 @@ class OrderCreatePage extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('주문 메뉴', style: TextStyle(fontWeight: FontWeight.w800)),
-                      SizedBox(height: 12),
-                      OrderItemCard(
+                      const Text('주문 메뉴', style: TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      const OrderItemCard(
                         name: '옛날통닭 한 마리',
                         option: '뼈 / 매운양념 추가',
                         quantity: '수량 1개',
                         price: '18,000원',
                       ),
-                      Divider(),
-                      OrderItemCard(
+                      const Divider(),
+                      const OrderItemCard(
                         name: '치즈볼 5개',
                         option: '기본',
                         quantity: '수량 1개',
                         price: '5,500원',
                       ),
+                      const SizedBox(height: 8),
+                      const Divider(),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text(
+                            '메뉴 추가하기 +',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                SizedBox(height: 16),
-                SectionCard(
+                const SizedBox(height: 16),
+                const SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('리뷰 이벤트 안내', style: TextStyle(fontWeight: FontWeight.w800)),
                       SizedBox(height: 8),
                       Text(
-                        '이 주문은 리뷰 계약 대상입니다. 주문 완료 후 배달이 끝나면 리뷰 미션이 생성되고, 리뷰 작성 완료 시 서버 지갑으로 리워드가 적립됩니다.',
+                        '음식을 맛있게 드신 후 리뷰를 남겨주시면 기본 리워드가 즉시 지급됩니다! 작성하신 리뷰에 다른 사용자들이 좋아요를 누를 때마다 추가 리워드가 계속해서 쌓여요. 모인 리워드는 언제든 현금처럼 사용하거나 환전하실 수 있습니다.',
                       ),
                     ],
                   ),
                 ),
-                SizedBox(height: 16),
-                CommonTextField(
+                const SizedBox(height: 16),
+                const CommonTextField(
                   label: '가게에 전달할 요청사항',
                   hintText: '예: 덜 맵게 부탁드려요',
                   maxLines: 3,
                 ),
-                SizedBox(height: 16),
-                OrderSummary(
+                const SizedBox(height: 16),
+                const OrderSummary(
                   itemsPrice: '23,500원',
                   deliveryFee: '2,000원',
-                  reward: '+350R 예정',
+                  reward: '+3,500원 예정',
                   totalPrice: '25,500원',
                 ),
               ],

@@ -47,7 +47,8 @@ class SignupPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Text(
-            '회원가입 시 서버가 보상 지갑을 자동으로 생성합니다. 사용자는 지갑 비밀번호나 시드 문구를 직접 관리하지 않습니다.',
+            '✅ 가입과 동시에 리워드를 받을 수 있는 보관함이 자동으로 만들어져요. 복잡한 설정 없이 바로 맛있는 주문을 시작해보세요!',
+            style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 24),
           const CommonButton(label: '가입 완료'),

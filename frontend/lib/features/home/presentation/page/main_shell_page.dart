@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../order/presentation/page/order_history_page.dart';
 import '../../../profile/presentation/page/profile_page.dart';
-import '../../../review/presentation/page/review_mission_page.dart';
 import '../../../wallet/presentation/page/wallet_page.dart';
 import 'home_page.dart';
 
@@ -20,7 +19,6 @@ class _MainShellPageState extends State<MainShellPage> {
   final pages = const [
     HomePage(),
     OrderHistoryPage(),
-    ReviewMissionPage(),
     WalletPage(),
     ProfilePage(),
   ];
@@ -28,9 +26,8 @@ class _MainShellPageState extends State<MainShellPage> {
   final titles = const [
     '홈',
     '주문내역',
-    '리뷰 미션',
     '리워드',
-    '마이',
+    '마이페이지',
   ];
 
   @override
@@ -43,27 +40,6 @@ class _MainShellPageState extends State<MainShellPage> {
             IconButton(
               onPressed: () {},
               icon: const Icon(Icons.notifications_none_rounded),
-            ),
-          if (currentIndex == 3)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.rewardSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    '서버 지갑 자동 관리',
-                    style: TextStyle(
-                      color: AppColors.reward,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
             ),
         ],
       ),
@@ -82,10 +58,9 @@ class _MainShellPageState extends State<MainShellPage> {
         selectedIndex: currentIndex,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: '홈'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '주문'),
-          NavigationDestination(icon: Icon(Icons.rate_review_outlined), label: '미션'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: '주문내역'),
           NavigationDestination(icon: Icon(Icons.savings_outlined), label: '리워드'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: '마이'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: '마이페이지'),
         ],
         onDestinationSelected: (value) {
           setState(() => currentIndex = value);

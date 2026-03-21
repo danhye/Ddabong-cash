@@ -21,18 +21,29 @@ class MenuItemTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.grey[100],
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: const Icon(Icons.fastfood_rounded, color: Colors.black26, size: 32),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
                 const SizedBox(height: 6),
-                Text(description),
+                Text(description, style: const TextStyle(color: Colors.black54)),
                 const SizedBox(height: 8),
                 Text(
                   price,
@@ -42,12 +53,12 @@ class MenuItemTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 88,
-            child: CommonSecondaryButton(
-              label: '담기',
-              onPressed: onAdd,
-              icon: Icons.add_rounded,
+          IconButton(
+            onPressed: onAdd,
+            icon: const Icon(Icons.shopping_cart_outlined, color: Colors.black87),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.grey[100],
+              shape: const CircleBorder(),
             ),
           ),
         ],

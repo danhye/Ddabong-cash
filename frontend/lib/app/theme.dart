@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const brand = Color(0xFFFF6B00);
-  static const brandSoft = Color(0xFFFFF1E8);
+  static const brand = Color(0xFF2A7BC8);
+  static const brandSoft = Color(0xFFE6F0FA);
   static const reward = Color(0xFF0F9D58);
   static const rewardSoft = Color(0xFFE8F5EC);
   static const background = Color(0xFFF8F8FA);
