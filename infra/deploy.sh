@@ -4,12 +4,10 @@ set -e
 echo "Deploy start"
 
 SCRIPT_DIR=$(cd $(dirname "$0") && pwd)
-PROJECT_ROOT=$(realpath "$SCRIPT_DIR/..")
+HOST_FRONTEND="/var/lib/docker/volumes/infra_jenkins_home/_data/workspace/gitlab-deploy/frontend"
 
-cd "$PROJECT_ROOT/frontend"
-docker build --no-cache -t infra-frontend .
+docker build --no-cache -t infra-frontend "$HOST_FRONTEND"
 
-cd "$SCRIPT_DIR"
 docker compose -f "$SCRIPT_DIR/docker-compose.yml" up -d nginx frontend backend ai
 
 echo "Deploy complete"
