@@ -12,9 +12,7 @@ services:
       - ai
 
   frontend:
-    build:
-      context: /var/jenkins_home/workspace/gitlab-deploy/frontend
-      dockerfile: Dockerfile
+    image: infra-frontend
     container_name: frontend
     ports:
       - "3000:3000"
