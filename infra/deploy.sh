@@ -4,7 +4,9 @@ set -e
 echo "Deploy start"
 
 SCRIPT_DIR=$(cd $(dirname "$0") && pwd)
-PROJECT_ROOT=$(realpath "$SCRIPT_DIR/..")
+
+# 이전 temp-nginx 컨테이너 정리
+docker rm -f temp-nginx 2>/dev/null || true
 
 # nginx 컨테이너 시작
 docker run -d --name temp-nginx nginx:stable-alpine
