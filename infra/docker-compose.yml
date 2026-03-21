@@ -13,8 +13,8 @@ services:
 
   frontend:
     build:
-      context: ../frontend
-      dockerfile: ../frontend/Dockerfile
+      context: /var/jenkins_home/workspace/gitlab-deploy/frontend
+      dockerfile: Dockerfile
     container_name: frontend
     ports:
       - "3000:3000"
