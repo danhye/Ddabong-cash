@@ -5,7 +5,7 @@ pipeline {
         stage('Build Frontend') {
             steps {
                 dir('frontend') {
-                    sh 'docker run --rm -v $(pwd):/app ghcr.io/cirruslabs/flutter:3.41.5 bash -c "cd /app && flutter build web --release"'
+                    sh 'docker run --rm -v $(pwd):/app -w /app ghcr.io/cirruslabs/flutter:3.41.5 flutter build web --release'
                 }
             }
         }
