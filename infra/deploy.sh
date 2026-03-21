@@ -4,11 +4,16 @@ set -e
 echo "Deploy start"
 
 SCRIPT_DIR=$(cd $(dirname "$0") && pwd)
-BUILD_WEB="/var/lib/docker/volumes/infra_jenkins_home/_data/workspace/gitlab-deploy/frontend/build/web"
+PROJECT_ROOT=$(realpath "$SCRIPT_DIR/..")
 
+# nginx 컨테이너 시작
 docker run -d --name temp-nginx nginx:stable-alpine
-docker cp "$BUILD_WEB/." temp-nginx:/usr/share/nginx/html/
-docker cp "$SCRIPT_DIR/../frontend/nginx.frontend.conf" temp-nginx:/etc/nginx/conf.d/default.conf
+
+# Jenkins 컨테이너에서 호스트로 파일 복사
+docker cp jenkins:/var/jenkins_home/workspace/gitlab-deploy/frontend/build/web/. temp-nginx:/usr/share/nginx/html/
+docker cp jenkins:/var/jenkins_home/workspace/gitlab-deploy/frontend/nginx.frontend.conf temp-nginx:/etc/nginx/conf.d/default.conf
+
+# 이미지로 커밋
 docker commit temp-nginx infra-frontend
 docker rm -f temp-nginx
 
