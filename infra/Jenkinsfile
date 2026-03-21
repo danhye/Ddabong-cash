@@ -5,12 +5,10 @@ pipeline {
         stage('Build Frontend') {
             steps {
                 sh '''
-                    cd frontend
                     docker run --rm \
-                        -v $(pwd):/app \
-                        -w /app \
+                        -v ${WORKSPACE}/frontend:/app \
                         ghcr.io/cirruslabs/flutter:3.41.5 \
-                        flutter build web --release
+                        bash -c "cd /app && flutter build web --release"
                 '''
             }
         }
