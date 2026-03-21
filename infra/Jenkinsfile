@@ -2,6 +2,18 @@ pipeline {
     agent any
 
     stages {
+        stage('Build Frontend') {
+            steps {
+                sh '''
+                    cd frontend
+                    docker run --rm \
+                        -v $(pwd):/app \
+                        -w /app \
+                        ghcr.io/cirruslabs/flutter:3.41.5 \
+                        flutter build web --release
+                '''
+            }
+        }
         stage('Deploy') {
             steps {
                 sh 'chmod +x infra/deploy.sh'
