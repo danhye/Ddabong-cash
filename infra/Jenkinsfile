@@ -1,0 +1,12 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Deploy') {
+            steps {
+                sh 'chmod +x infra/deploy.sh'
+                sh './infra/deploy.sh'
+            }
+        }
+    }
+}
