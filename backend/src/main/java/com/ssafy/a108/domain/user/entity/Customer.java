@@ -21,7 +21,7 @@ public class Customer extends BaseEntity {
     @MapsId
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id")
-    private Users users;
+    private User user;
 
     @Column(name = "nickname", nullable = false, length = 50)
     private String nickname;
@@ -42,10 +42,10 @@ public class Customer extends BaseEntity {
     private String detailAddress;
 
     @Builder
-    public Customer(Users users, String nickname,
+    public Customer(User user, String nickname,
                     String phone1, String phone2, String phone3,
                     String defaultAddress, String detailAddress) {
-        this.users = users;
+        this.user = user;
         this.nickname = nickname;
         this.phone1 = phone1;
         this.phone2 = phone2;
