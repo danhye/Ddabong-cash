@@ -7,8 +7,15 @@ import '../../../../shared/widgets/common_button.dart';
 import '../../../../shared/widgets/common_text_field.dart';
 import '../../../../shared/widgets/section_card.dart';
 
-class ReviewWritePage extends StatelessWidget {
+class ReviewWritePage extends StatefulWidget {
   const ReviewWritePage({super.key});
+
+  @override
+  State<ReviewWritePage> createState() => _ReviewWritePageState();
+}
+
+class _ReviewWritePageState extends State<ReviewWritePage> {
+  int _rating = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -42,25 +49,60 @@ class ReviewWritePage extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
-          const Row(
-            children: [
-              Icon(Icons.star_rounded, color: Colors.amber, size: 34),
-              Icon(Icons.star_rounded, color: Colors.amber, size: 34),
-              Icon(Icons.star_rounded, color: Colors.amber, size: 34),
-              Icon(Icons.star_rounded, color: Colors.amber, size: 34),
-              Icon(Icons.star_half_rounded, color: Colors.amber, size: 34),
-            ],
+          Row(
+            children: List.generate(5, (index) {
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _rating = index + 1;
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Icon(
+                    index < _rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: Colors.amber,
+                    size: 38,
+                  ),
+                ),
+              );
+            }),
           ),
-          const SizedBox(height: 20),
-          const Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _TagChip(label: '양 많아요'),
-              _TagChip(label: '배달 빨라요'),
-              _TagChip(label: '다시 주문할래요'),
-              _TagChip(label: '포장 깔끔해요'),
-            ],
+          const SizedBox(height: 24),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('사진 첨부', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('갤러리에서 리뷰 사진을 선택합니다.')),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_photo_alternate_outlined, size: 28, color: Colors.black54),
+                          SizedBox(height: 8),
+                          Text('사진 선택 영역', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           const CommonTextField(
@@ -68,49 +110,8 @@ class ReviewWritePage extends StatelessWidget {
             hintText: '맛, 양, 배달상태를 자유롭게 남겨주세요',
             maxLines: 6,
           ),
-          const SizedBox(height: 16),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('사진 첨부', style: TextStyle(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 12),
-                Container(
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Center(
-                    child: Text('사진 업로드 영역'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const SectionCard(
-            child: Text(
-              '작성 완료 처리 시 review-contracts/{id}/complete API를 호출하고, 이후 온체인 정보 조회 화면으로 연결하는 UX를 추천합니다.',
-            ),
-          ),
         ],
       ),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilterChip(
-      selected: false,
-      onSelected: (_) {},
-      label: Text(label),
     );
   }
 }

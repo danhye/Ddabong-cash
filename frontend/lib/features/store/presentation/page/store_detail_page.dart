@@ -138,6 +138,17 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
+                      const Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _AiKeywordChip(label: '양 많아요', isPositive: true),
+                          _AiKeywordChip(label: '배달 빨라요', isPositive: true),
+                          _AiKeywordChip(label: '바삭해요', isPositive: true),
+                          _AiKeywordChip(label: '사장님 친절해요', isPositive: true),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       const Text(
                         '✨ 최근 320건의 리뷰를 분석해봤어요!\n"튀김옷이 얇고 너무 바삭해서 맛있어요", "양이 많아서 가성비가 최고예요", "무엇보다 사장님이 친절하세요" 라는 의견이 압도적으로 많았습니다.',
                         style: TextStyle(
@@ -335,6 +346,33 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AiKeywordChip extends StatelessWidget {
+  const _AiKeywordChip({required this.label, required this.isPositive});
+
+  final String label;
+  final bool isPositive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isPositive ? const Color(0xFF1A237E).withOpacity(0.1) : Colors.red.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isPositive ? const Color(0xFF1A237E).withOpacity(0.3) : Colors.red.withOpacity(0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(isPositive ? Icons.thumb_up_alt_rounded : Icons.thumb_down_alt_rounded, size: 12, color: isPositive ? const Color(0xFF1A237E) : Colors.red),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: isPositive ? const Color(0xFF1A237E) : Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }

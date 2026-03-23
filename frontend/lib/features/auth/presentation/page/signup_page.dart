@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_page_shell.dart';
 import '../../../../shared/widgets/common_button.dart';
 import '../../../../shared/widgets/common_text_field.dart';
 
-class SignupPage extends StatelessWidget {
+class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
+
+  @override
+  State<SignupPage> createState() => _SignupPageState();
+}
+
+class _SignupPageState extends State<SignupPage> {
+  bool _agreedToTerms = false;
 
   @override
   Widget build(BuildContext context) {
@@ -46,12 +54,46 @@ class SignupPage extends StatelessWidget {
             hintText: '101동 1203호',
           ),
           const SizedBox(height: 24),
-          const Text(
-            '✅ 가입과 동시에 리워드를 받을 수 있는 보관함이 자동으로 만들어져요. 복잡한 설정 없이 바로 맛있는 주문을 시작해보세요!',
-            style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.4),
+          InkWell(
+            onTap: () {
+              setState(() {
+                _agreedToTerms = !_agreedToTerms;
+              });
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _agreedToTerms ? AppColors.brandSoft.withOpacity(0.3) : Colors.grey[50],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _agreedToTerms ? AppColors.brand : Colors.grey[300]!,
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _agreedToTerms ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
+                    color: _agreedToTerms ? AppColors.brand : Colors.grey[400],
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      '[필수] 서비스 이용약관 및 리워드 자동 적립 동의\n(가입 혜택으로 리워드 보관함이 함께 생성됩니다.)',
+                      style: TextStyle(fontSize: 13, height: 1.4, color: Colors.black87),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 24),
-          const CommonButton(label: '가입 완료'),
+          CommonButton(
+            label: '가입 완료',
+            onPressed: _agreedToTerms ? () => Navigator.pop(context) : null,
+          ),
         ],
       ),
     );

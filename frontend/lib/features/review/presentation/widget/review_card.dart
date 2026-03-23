@@ -10,12 +10,18 @@ class ReviewCard extends StatelessWidget {
     required this.date,
     required this.content,
     required this.rewardLabel,
+    this.imageCount = 0,
+    required this.orderedMenu,
+    this.likeRewardStatus = '좋아요 보상 지급 가능',
   });
 
   final String nickname;
   final String date;
   final String content;
   final String rewardLabel;
+  final int imageCount;
+  final String orderedMenu;
+  final String likeRewardStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -57,16 +63,55 @@ class ReviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text('⭐ 5.0'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            if (imageCount > 0) ...[
+              SizedBox(
+                height: 80,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: imageCount,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    return Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey[300]!),
+                      ),
+                      child: Center(
+                        child: Icon(Icons.image_outlined, color: Colors.grey[400]),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(content),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                orderedMenu,
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+            ),
             const SizedBox(height: 14),
-            const Row(
+            Row(
               children: [
-                ReviewLikeButton(),
-                Spacer(),
+                const ReviewLikeButton(),
+                const Spacer(),
                 Text(
-                  '좋아요 보상 지급 가능',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  likeRewardStatus,
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
             ),

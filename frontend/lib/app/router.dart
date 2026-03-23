@@ -15,6 +15,10 @@ import '../features/store/presentation/page/store_detail_page.dart';
 import '../features/store/presentation/page/store_list_page.dart';
 import '../features/wallet/presentation/page/exchange_account_page.dart';
 import '../features/wallet/presentation/page/exchange_request_page.dart';
+import '../features/profile/presentation/page/profile_edit_page.dart';
+import '../features/profile/presentation/page/address_manage_page.dart';
+import '../features/profile/presentation/page/address_search_page.dart';
+import '../features/profile/presentation/page/terms_page.dart';
 import '../shared/widgets/app_page_shell.dart';
 
 class AppRoutes {
@@ -35,6 +39,10 @@ class AppRoutes {
   static const rewardHistory = '/rewards/history';
   static const exchangeAccount = '/wallet/exchange-account';
   static const exchangeRequest = '/wallet/exchange-request';
+  static const profileEdit = '/profile/edit';
+  static const addressManage = '/profile/address';
+  static const addressSearch = '/profile/address/search';
+  static const terms = '/profile/terms';
 }
 
 class AppRouter {
@@ -74,6 +82,14 @@ class AppRouter {
         return _material(const ExchangeAccountPage());
       case AppRoutes.exchangeRequest:
         return _material(const ExchangeRequestPage());
+      case AppRoutes.profileEdit:
+        return _material(const ProfileEditPage());
+      case AppRoutes.addressManage:
+        return _material(const AddressManagePage());
+      case AppRoutes.addressSearch:
+        return _material(const AddressSearchPage());
+      case AppRoutes.terms:
+        return _material(const TermsPage());
       default:
         return _material(const LoginPage());
     }
