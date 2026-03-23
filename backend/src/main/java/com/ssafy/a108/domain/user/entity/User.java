@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "users")
-public class Users extends BaseEntity {
+public class User extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,7 +37,7 @@ public class Users extends BaseEntity {
     private LocalDateTime lastLoginAt;
 
     @Builder
-    public Users(String email, String name, String passwordHash) {
+    public User(String email, String name, String passwordHash) {
         this.email = email;
         this.name = name;
         this.passwordHash = passwordHash;

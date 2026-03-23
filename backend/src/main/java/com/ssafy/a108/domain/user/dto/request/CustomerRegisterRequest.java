@@ -1,4 +1,4 @@
-package com.ssafy.a108.domain.user.dto;
+package com.ssafy.a108.domain.user.dto.request;
 
 import jakarta.validation.constraints.*;
 import lombok.Getter;

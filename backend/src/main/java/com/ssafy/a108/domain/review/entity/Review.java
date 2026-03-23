@@ -27,6 +27,9 @@ public class Review {
     @Column(name = "review_content", nullable = false, columnDefinition = "TEXT")
     private String reviewContent;
 
+    @Column(name = "rating", nullable = false)
+    private Short rating;
+
     @Column(name = "is_analyzed", nullable = false)
     private Boolean isAnalyzed;
 
@@ -41,14 +44,16 @@ public class Review {
     public Review(Order order) {
         this.order = order;
         this.reviewContent = "";
+        this.rating = 5;
         this.isAnalyzed = false;
         this.reviewStatus = ReviewStatus.ACTIVE;
         this.createdAt = LocalDateTime.now();
     }
 
     // 리뷰 내용 작성
-    public void writeContent(String content) {
+    public void writeContent(String content, Short rating) {
         this.reviewContent = content;
+        this.rating = rating;
     }
 
     // 리뷰 분석 완료

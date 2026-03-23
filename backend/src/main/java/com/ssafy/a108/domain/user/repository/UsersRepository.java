@@ -1,13 +1,13 @@
 package com.ssafy.a108.domain.user.repository;
 
-import com.ssafy.a108.domain.user.entity.Users;
+import com.ssafy.a108.domain.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface UsersRepository extends JpaRepository<Users, Integer> {
+public interface UsersRepository extends JpaRepository<User, Integer> {
 
-    Optional<Users> findByEmail(String email);
+    Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
 }

@@ -1,6 +1,6 @@
 package com.ssafy.a108.domain.account.entity;
 
-import com.ssafy.a108.domain.user.entity.Users;
+import com.ssafy.a108.domain.user.entity.User;
 import com.ssafy.a108.global.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -33,14 +33,14 @@ public class Account extends BaseEntity {
     // users 테이블과 N:1 단방향
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    private Users users;
+    private User user;
 
     @Builder
     public Account(String bankCode, String accountNumber,
-                   String accountHolderName, Users users) {
+                   String accountHolderName, User user) {
         this.bankCode = bankCode;
         this.accountNumber = accountNumber;
         this.accountHolderName = accountHolderName;
-        this.users = users;
+        this.user = user;
     }
 }
