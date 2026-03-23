@@ -236,6 +236,8 @@ CREATE TABLE order_items (
 CREATE TABLE reviews (
                          review_id       SERIAL          NOT NULL,
                          review_content  TEXT            NOT NULL    DEFAULT '',
+                         rating          SMALLINT        NOT NULL    DEFAULT 5
+                             CONSTRAINT chk_reviews_rating CHECK ( rating BETWEEN 1 AND 5),
                          is_analyzed     BOOLEAN         NOT NULL    DEFAULT false,
                          review_status   VARCHAR(20)                 DEFAULT 'ACTIVE',
                          created_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
@@ -247,6 +249,7 @@ CREATE TABLE reviews (
 );
 
 COMMENT ON COLUMN reviews.review_content    IS '본문내용 (계약 생성 시 빈 문자열로 초기화)';
+COMMENT ON COLUMN reviews.rating            IS '별점 (1~5점 정수)';
 COMMENT ON COLUMN reviews.is_analyzed       IS 'AI 분석 완료 여부';
 COMMENT ON COLUMN reviews.review_status     IS '가리기처리 (ACTIVE, INACTIVE)';
 
