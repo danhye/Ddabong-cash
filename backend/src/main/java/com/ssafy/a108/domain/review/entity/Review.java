@@ -1,2 +1,63 @@
 package com.ssafy.a108.domain.review.entity;
-public class Review {}
+
+import com.ssafy.a108.domain.order.entity.Order;
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Entity
+@Table(name = "reviews")
+public class Review {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "review_id")
+    private Integer reviewId;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id", nullable = false, unique = true)
+    private Order order;
+
+    @Column(name = "review_content", nullable = false, columnDefinition = "TEXT")
+    private String reviewContent;
+
+    @Column(name = "is_analyzed", nullable = false)
+    private Boolean isAnalyzed;
+
+    @Column(name = "review_status", length = 20)
+    @Enumerated(EnumType.STRING)
+    private ReviewStatus reviewStatus;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Builder
+    public Review(Order order) {
+        this.order = order;
+        this.reviewContent = "";
+        this.isAnalyzed = false;
+        this.reviewStatus = ReviewStatus.ACTIVE;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    // 리뷰 내용 작성
+    public void writeContent(String content) {
+        this.reviewContent = content;
+    }
+
+    // 리뷰 분석 완료
+    public void markAnalyzed() {
+        this.isAnalyzed = true;
+    }
+
+    // 리뷰 비활성화
+    public void deactivate() {
+        this.reviewStatus = ReviewStatus.INACTIVE;
+    }
+}

@@ -1,2 +1,15 @@
 package com.ssafy.a108;
-public class YourProjectApplication {}
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+
+@SpringBootApplication
+@EnableJpaAuditing
+@EnableConfigurationProperties
+public class YourProjectApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(YourProjectApplication.class, args);
+    }
+}
