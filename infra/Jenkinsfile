@@ -1,17 +1,22 @@
 pipeline {
     agent any
-
+ 
     stages {
-        stage('Build Frontend') {
-            steps {
-                sh 'docker run --rm -v /var/lib/docker/volumes/infra_jenkins_home/_data/workspace/gitlab-deploy/frontend:/app -w /app ghcr.io/cirruslabs/flutter:3.41.5 flutter build web --release'
-            }
-        }
-        stage('Deploy') {
+        stage('Build & Deploy') {
             steps {
                 sh 'chmod +x infra/deploy.sh'
                 sh './infra/deploy.sh'
             }
         }
     }
+ 
+    post {
+        success {
+            echo 'Deployment succeeded!'
+        }
+        failure {
+            echo 'Deployment failed!'
+        }
+    }
 }
+ 
