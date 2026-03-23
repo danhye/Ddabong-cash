@@ -29,9 +29,9 @@ COMMENT ON COLUMN users.updated_at      IS '수정시각';
 CREATE TABLE customer (
                           customer_id     INTEGER         NOT NULL,
                           nickname        VARCHAR(50)     NOT NULL,
-                          phone1          CHAR(3)         NOT NULL,
-                          phone2          CHAR(4)         NOT NULL,
-                          phone3          CHAR(4)         NOT NULL,
+                          phone1          VARCHAR(3)      NOT NULL,
+                          phone2          VARCHAR(4)      NOT NULL,
+                          phone3          VARCHAR(4)      NOT NULL,
                           default_address VARCHAR(255)    NOT NULL,
                           detail_address  VARCHAR(255),
                           created_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
@@ -53,7 +53,7 @@ COMMENT ON COLUMN customer.updated_at       IS '수정시각';
 -- business
 CREATE TABLE business (
                           business_id     INTEGER         NOT NULL,
-                          business_number CHAR(12)        NOT NULL,
+                          business_number VARCHAR(12)     NOT NULL,
                           owner_name      VARCHAR(100)    NOT NULL,
                           created_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
                           updated_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
@@ -71,7 +71,7 @@ COMMENT ON COLUMN business.updated_at       IS '수정시각';
 -- accounts
 CREATE TABLE accounts (
                           account_id          SERIAL          NOT NULL,
-                          bank_code           CHAR(3)         NOT NULL,
+                          bank_code           VARCHAR(3)      NOT NULL,
                           account_number      VARCHAR(255)    NOT NULL,
                           account_holder_name VARCHAR(255)    NOT NULL,
                           created_at          TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
@@ -135,9 +135,9 @@ CREATE TABLE stores (
                         store_id                SERIAL          NOT NULL,
                         store_name              VARCHAR(100)    NOT NULL,
                         store_image             VARCHAR(500),
-                        store_tel1              CHAR(3)         NOT NULL,
-                        store_tel2              CHAR(4)         NOT NULL,
-                        store_tel3              CHAR(4)         NOT NULL,
+                        store_tel1              VARCHAR(3)      NOT NULL,
+                        store_tel2              VARCHAR(4)      NOT NULL,
+                        store_tel3              VARCHAR(4)      NOT NULL,
                         store_default_address   VARCHAR(255)    NOT NULL,
                         store_detail_address    VARCHAR(255),
                         store_status            VARCHAR(20)     NOT NULL    DEFAULT 'OPEN',
@@ -237,7 +237,7 @@ CREATE TABLE reviews (
                          review_id       SERIAL          NOT NULL,
                          review_content  TEXT            NOT NULL    DEFAULT '',
                          rating          SMALLINT        NOT NULL    DEFAULT 5
-                             CONSTRAINT chk_reviews_rating CHECK ( rating BETWEEN 1 AND 5),
+                             CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5),
                          is_analyzed     BOOLEAN         NOT NULL    DEFAULT false,
                          review_status   VARCHAR(20)                 DEFAULT 'ACTIVE',
                          created_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
