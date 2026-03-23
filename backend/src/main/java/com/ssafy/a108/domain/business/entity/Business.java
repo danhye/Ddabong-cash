@@ -1,6 +1,6 @@
 package com.ssafy.a108.domain.business.entity;
 
-import com.ssafy.a108.domain.user.entity.Users;
+import com.ssafy.a108.domain.user.entity.User;
 import com.ssafy.a108.global.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -21,7 +21,7 @@ public class Business extends BaseEntity {
     @MapsId
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_id")
-    private Users users;
+    private User user;
 
     @Column(name = "business_number", nullable = false, length = 12)
     private String businessNumber;
@@ -30,8 +30,8 @@ public class Business extends BaseEntity {
     private String ownerName;
 
     @Builder
-    public Business(Users users, String businessNumber, String ownerName) {
-        this.users = users;
+    public Business(User user, String businessNumber, String ownerName) {
+        this.user = user;
         this.businessNumber = businessNumber;
         this.ownerName = ownerName;
     }

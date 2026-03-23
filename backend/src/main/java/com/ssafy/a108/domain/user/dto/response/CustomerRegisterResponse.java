@@ -1,7 +1,7 @@
-package com.ssafy.a108.domain.user.dto;
+package com.ssafy.a108.domain.user.dto.response;
 
 import com.ssafy.a108.domain.user.entity.Customer;
-import com.ssafy.a108.domain.user.entity.Users;
+import com.ssafy.a108.domain.user.entity.User;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
@@ -14,10 +14,10 @@ public class CustomerRegisterResponse {
     private final String nickname;
     private final LocalDateTime createdAt;
 
-    public CustomerRegisterResponse(Users users, Customer customer) {
-        this.customerId = users.getUserId();
-        this.email = users.getEmail();
+    public CustomerRegisterResponse(User user, Customer customer) {
+        this.customerId = user.getUserId();
+        this.email = user.getEmail();
         this.nickname = customer.getNickname();
-        this.createdAt = users.getCreatedAt();
+        this.createdAt = user.getCreatedAt();
     }
 }
