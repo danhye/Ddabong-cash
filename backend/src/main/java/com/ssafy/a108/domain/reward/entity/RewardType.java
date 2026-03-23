@@ -1,2 +1,6 @@
 package com.ssafy.a108.domain.reward.entity;
-public enum RewardType {}
+
+public enum RewardType {
+    REVIEWER,
+    LIKER
+}
