@@ -32,6 +32,7 @@ public class JwtFilter extends OncePerRequestFilter {
             "/api/customers/auth/login",
             "/api/businesses/auth/signup",
             "/api/businesses/auth/login",
+            "/api/auth/reissue",
             "/api/stores",
             "/api/stores/*",
             "/api/stores/*/menus",
