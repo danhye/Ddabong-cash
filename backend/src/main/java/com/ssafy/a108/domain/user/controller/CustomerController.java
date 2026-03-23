@@ -18,7 +18,7 @@ public class CustomerController {
     private final CustomerService customerService;
 
     // 소비자 회원가입
-    @PostMapping("/auth/register")
+    @PostMapping("/auth/signup")
     public ResponseEntity<ApiResponse<CustomerRegisterResponse>> register(
             @Valid @RequestBody CustomerRegisterRequest request) {
 

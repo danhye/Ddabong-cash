@@ -28,7 +28,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     // 인증 불필요 경로
     private static final List<String> WHITE_LIST = List.of(
-            "/api/customers/auth/register",
+            "/api/customers/auth/signup",
             "/api/customers/auth/login",
             "/api/businesses/auth/signup",
             "/api/businesses/auth/login",
