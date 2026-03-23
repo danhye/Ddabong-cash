@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../app/router.dart';
@@ -27,6 +28,9 @@ class _HomePageState extends State<HomePage> {
   List<Map<String, String>> _stores = [];
   bool _isLoading = false;
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -42,6 +46,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _searchController.dispose();
+    _debounce?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -55,6 +61,17 @@ class _HomePageState extends State<HomePage> {
     _loadMoreStores();
   }
 
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      setState(() {
+        _searchQuery = query;
+        _stores.clear();
+      });
+      _loadMoreStores();
+    });
+  }
+
   void _loadMoreStores() {
     if (_isLoading) return;
     setState(() => _isLoading = true);
@@ -63,8 +80,9 @@ class _HomePageState extends State<HomePage> {
       final newStores = List.generate(5, (index) {
         final total = _stores.length + index + 1;
         final prefix = _selectedCategory == '전체' ? '인기' : _selectedCategory;
+        final name = _searchQuery.isNotEmpty ? '$_searchQuery 검색된 맛집 $total호점' : '$prefix 맛집 $total호점';
         return {
-          'name': '$prefix 맛집 $total호점',
+          'name': name,
           'rating': (4.0 + (total % 10) / 10).toStringAsFixed(1),
           'eta': '${20 + (total % 5) * 5}~${30 + (total % 5) * 5}분',
           'fee': total % 3 == 0 ? '배달비 무료' : '배달비 2,000원',
@@ -87,43 +105,40 @@ class _HomePageState extends State<HomePage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           sliver: SliverList.list(
             children: [
-              const SectionCard(
-                child: Row(
-                  children: [
-                    Icon(Icons.location_on_outlined),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '서울시 강남구 테헤란로 152, 101동 1203호',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+              SectionCard(
+                child: GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.addressManage),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.location_on_outlined),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '서울시 강남구 테헤란로 152, 101동 1203호',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
-                    ),
-                    Icon(Icons.keyboard_arrow_down_rounded),
-                  ],
+                      Icon(Icons.keyboard_arrow_down_rounded),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.storeList),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.search_rounded),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '가게명, 메뉴명으로 검색',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      ),
-                    ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  decoration: const InputDecoration(
+                    icon: Icon(Icons.search_rounded, color: Colors.black54),
+                    hintText: '가게명, 메뉴명으로 검색',
+                    hintStyle: TextStyle(color: AppColors.textSecondary),
+                    border: InputBorder.none,
                   ),
                 ),
               ),
@@ -238,28 +253,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-        const SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
-          sliver: SliverToBoxAdapter(
-            child: SectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '서비스 안내',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    '• 리뷰 보상은 주문별 리뷰 계약 기준으로 지급됩니다.\n'
-                    '• 블록체인 지갑 생성과 보관은 서버가 자동 처리합니다.\n'
-                    '• 사용자는 리워드 내역과 환전만 관리하면 됩니다.',
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }

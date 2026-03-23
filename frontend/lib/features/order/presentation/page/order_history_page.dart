@@ -48,30 +48,30 @@ class OrderHistoryPage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A237E), // Navy style
+            color: AppColors.brandSoft,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             children: [
-              const Icon(Icons.favorite, color: Colors.pinkAccent, size: 28),
+              const Icon(Icons.favorite, color: AppColors.brand, size: 28),
               const SizedBox(width: 12),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('현재 내가 보유한 좋아요', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
+                    Text('현재 내가 보유한 좋아요', style: TextStyle(color: AppColors.brand, fontSize: 13, fontWeight: FontWeight.bold)),
                     SizedBox(height: 4),
-                    Text('총 12개 남았습니다!', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                    Text('총 12개 남았습니다!', style: TextStyle(color: AppColors.brand, fontSize: 18, fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text('1만원당 1개 지급', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                child: const Text('1만원당 1개 지급', style: TextStyle(color: AppColors.brand, fontSize: 11, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -181,36 +181,56 @@ class OrderHistoryPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0) ...[
+                    if ((isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0) || hasLikes) ...[
                       const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 44,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewWrite),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.brand),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('리뷰 쓰기', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.bold, fontSize: 15)),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandSoft,
-                                  borderRadius: BorderRadius.circular(4),
+                      Row(
+                        children: [
+                          if (isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0)
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewWrite),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppColors.brand),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
                                 ),
-                                child: Text(
-                                  '$reviewDaysLeft일 남음',
-                                  style: const TextStyle(color: AppColors.brand, fontSize: 11, fontWeight: FontWeight.w800),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Text('리뷰 쓰기', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.bold, fontSize: 13)),
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.brandSoft,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        '$reviewDaysLeft일 남음',
+                                        style: const TextStyle(color: AppColors.brand, fontSize: 10, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
+                            ),
+                          if ((isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0) && hasLikes)
+                            const SizedBox(width: 8),
+                          if (hasLikes)
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewList),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.brandSoft,
+                                  foregroundColor: AppColors.brand,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                ),
+                                child: const Text('좋아요 하러가기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ],
