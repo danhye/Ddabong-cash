@@ -1,1 +1,7 @@
-# Main router registration\nfrom fastapi import APIRouter\nfrom app.api.v1 import review_analysis, report, health\n\nrouter = APIRouter(prefix='/api')\nrouter.include_router(review_analysis.router, prefix='/v1/review-analysis')\nrouter.include_router(report.router, prefix='/v1/report')\nrouter.include_router(health.router, prefix='/v1/health')\n
+from fastapi import APIRouter
+
+from app.api.v1 import review_analysis
+
+
+router = APIRouter(prefix="/api")
+router.include_router(review_analysis.router, prefix="/ai", tags=["analysis"])
