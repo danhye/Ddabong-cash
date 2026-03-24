@@ -38,7 +38,7 @@ CREATE TABLE customer (
                           updated_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
                           CONSTRAINT PK_CUSTOMER PRIMARY KEY (customer_id),
                           CONSTRAINT FK_USERS_TO_CUSTOMER
-                              FOREIGN KEY (customer_id) REFERENCES users (user_id)
+                              FOREIGN KEY (customer_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN customer.nickname         IS '사용자 닉네임';
@@ -60,7 +60,7 @@ CREATE TABLE business (
                           CONSTRAINT PK_BUSINESS PRIMARY KEY (business_id),
                           CONSTRAINT UQ_BUSINESS_NUMBER UNIQUE (business_number),
                           CONSTRAINT FK_USERS_TO_BUSINESS
-                              FOREIGN KEY (business_id) REFERENCES users (user_id)
+                              FOREIGN KEY (business_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN business.business_number  IS '사업자등록번호';
@@ -79,7 +79,7 @@ CREATE TABLE accounts (
                           user_id             INTEGER         NOT NULL,
                           CONSTRAINT PK_ACCOUNTS PRIMARY KEY (account_id),
                           CONSTRAINT FK_USERS_TO_ACCOUNTS
-                              FOREIGN KEY (user_id) REFERENCES users (user_id)
+                              FOREIGN KEY (user_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN accounts.bank_code            IS '은행식별코드';
@@ -100,7 +100,7 @@ CREATE TABLE wallets (
                          user_id         INTEGER,
                          CONSTRAINT PK_WALLETS PRIMARY KEY (wallet_id),
                          CONSTRAINT FK_USERS_TO_WALLETS
-                             FOREIGN KEY (user_id) REFERENCES users (user_id)
+                             FOREIGN KEY (user_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN wallets.wallet_type     IS '지갑유형 (CUSTOMER, PLATFORM)';
