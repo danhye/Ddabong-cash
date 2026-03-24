@@ -1,0 +1,11 @@
+# application config
+spring:
+  application:
+    name: a108-backend
+  profiles:
+    active: local
+
+logging:
+  level:
+    com.ssafy.a108: DEBUG
+    org.hibernate.SQL: DEBUG
