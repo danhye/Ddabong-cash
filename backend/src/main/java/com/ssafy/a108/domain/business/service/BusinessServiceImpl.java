@@ -2,14 +2,17 @@ package com.ssafy.a108.domain.business.service;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.ssafy.a108.domain.business.dto.request.BusinessRegisterRequest;
+import com.ssafy.a108.domain.business.dto.request.BusinessUpdateRequest;
 import com.ssafy.a108.domain.business.dto.response.BusinessLoginResponse;
+import com.ssafy.a108.domain.business.dto.response.BusinessProfileResponse;
 import com.ssafy.a108.domain.business.dto.response.BusinessRegisterResponse;
+import com.ssafy.a108.domain.business.dto.response.BusinessUpdateResponse;
 import com.ssafy.a108.domain.business.entity.Business;
 import com.ssafy.a108.domain.business.repository.BusinessRepository;
 import com.ssafy.a108.global.common.dto.request.LoginRequest;
 import com.ssafy.a108.domain.user.entity.UserStatus;
 import com.ssafy.a108.domain.user.entity.User;
-import com.ssafy.a108.domain.user.repository.UsersRepository;
+import com.ssafy.a108.domain.user.repository.UserRepository;
 import com.ssafy.a108.global.auth.JwtProperties;
 import com.ssafy.a108.global.auth.JwtProvider;
 import com.ssafy.a108.global.error.BusinessException;
@@ -23,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BusinessServiceImpl implements BusinessService{
 
-    private final UsersRepository usersRepository;
+    private final UserRepository usersRepository;
     private final BusinessRepository businessRepository;
     private final JwtProvider jwtProvider;
     private final JwtProperties jwtProperties;
@@ -31,7 +34,7 @@ public class BusinessServiceImpl implements BusinessService{
 
     private static final String ROLE_BUSINESS = "BUSINESS";
 
-    // 사업자 회원가입
+    /* 사업자 회원가입 */
     @Transactional
     public BusinessRegisterResponse register(BusinessRegisterRequest request) {
 
@@ -68,6 +71,7 @@ public class BusinessServiceImpl implements BusinessService{
         return new BusinessRegisterResponse(user, business);
     }
 
+    /* 사업자 로그인 */
     @Transactional
     public BusinessLoginResponse login(LoginRequest request) {
 
@@ -93,7 +97,7 @@ public class BusinessServiceImpl implements BusinessService{
         }
 
         // 5. 마지막 로그인 시간 업데이트
-        user.updateLastLoginAt();;
+        user.updateLastLoginAt();
 
         // 6. JWT 발급
         String accessToken = jwtProvider.generateAccessToken(
@@ -124,6 +128,7 @@ public class BusinessServiceImpl implements BusinessService{
                 .build();
     }
 
+    /* 사업자 로그아웃 */
     @Transactional
     public void logout(String accessToken) {
 
@@ -144,4 +149,71 @@ public class BusinessServiceImpl implements BusinessService{
         // 4. Role 삭제
         redisRepository.delete("role:" + userId);
     }
+
+    /* 사업자 정보조회 */
+    @Transactional(readOnly = true)
+    public BusinessProfileResponse getProfile(Integer userId) {
+
+        User user = usersRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        Business business = businessRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        return new BusinessProfileResponse(user, business);
+    }
+
+    /* 사업자 정보 수정 */
+    @Transactional
+    public BusinessUpdateResponse updateProfile(Integer userId, BusinessUpdateRequest request) {
+
+        // 모든 필드가 비어있으면 400 오류
+        if(request.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+
+        User user = usersRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        Business business = businessRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        // User 수정
+        if (request.getName() != null && !request.getName().isBlank()) {
+            user.updateName(request.getName());
+        }
+
+        // Business 수정
+        business.updateOwnerName(request.getOwnerName());
+
+        return new BusinessUpdateResponse(user, business);
+    }
+
+    /* 사업자 회원 탈퇴 */
+    @Transactional
+    public void deactivate(Integer userId, String accessToken) {
+
+        User user = usersRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getUserStatus() == UserStatus.INACTIVE) {
+            throw new BusinessException(ErrorCode.ALREADY_INACTIVE);
+        }
+
+        // 소프트 딜리트
+        user.deactivate();
+
+        // AccessToken 블랙리스트 등록
+        long accessTtlSeconds = jwtProperties.getAccessTokenExpiration() / 1000;
+        redisRepository.save(
+                "blacklist:" + accessToken,
+                "deactivate",
+                accessTtlSeconds
+        );
+
+        // Refresh oken / Role 삭제
+        redisRepository.delete("refresh:" + userId);
+        redisRepository.delete("role:" + userId);
+    }
+
 }
