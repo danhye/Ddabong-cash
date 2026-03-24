@@ -290,11 +290,11 @@ class ClusteringService:
 
         dominant_tag_share = (
             unique_tag_reviews.most_common(1)[0][1] / review_count
-            if unique_tag_reviews else 1.0
+            if unique_tag_reviews else 0.0
         )
         dominant_category_share = (
             unique_category_reviews.most_common(1)[0][1] / review_count
-            if unique_category_reviews else 1.0
+            if unique_category_reviews else 0.0
         )
         delivery_consistency = (
             max(delivery_polarity_reviews.values()) / sum(delivery_polarity_reviews.values())

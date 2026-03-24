@@ -2,6 +2,7 @@ import json
 import logging
 from collections import Counter
 
+from app.core.config import settings
 from app.schemas.review_analysis import (
     AiInsight,
     BalanceData,
@@ -298,7 +299,7 @@ class ReportGenerationService:
         return [
             metric.category
             for metric in balance_metrics
-            if metric.mentionReviewCount == 0 or metric.mentionShare < 0.35
+            if metric.mentionReviewCount == 0 or metric.mentionShare < settings.low_mention_ratio
         ]
 
     def _build_low_mention_tips(self, low_mention_cats: list[str]) -> list[str]:
