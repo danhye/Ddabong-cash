@@ -1,9 +1,14 @@
-# deploy.sh
 #!/bin/bash
 set -e
 
-echo "Deploy start"
+echo "===== Deploy Start ====="
 
-docker compose -f infra/docker-compose.yml up -d --build nginx frontend backend ai
+SCRIPT_DIR=$(cd $(dirname "$0") && pwd)
 
-echo "Deploy complete"
+# ← 이게 핵심! infra/ 디렉토리로 이동
+cd "$SCRIPT_DIR"
+
+docker compose -f docker-compose.yml up -d --build \
+  nginx frontend backend ai
+
+echo "===== Deploy Complete ====="

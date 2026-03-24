@@ -1,2 +1,7 @@
 package com.ssafy.a108.domain.store.entity;
-public enum MenuStatus {}
+
+public enum MenuStatus {
+    SALE,
+    SOLDOUT,
+    STOP
+}

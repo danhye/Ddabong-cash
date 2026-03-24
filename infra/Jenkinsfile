@@ -1,12 +1,22 @@
 pipeline {
     agent any
-
+ 
     stages {
-        stage('Deploy') {
+        stage('Build & Deploy') {
             steps {
                 sh 'chmod +x infra/deploy.sh'
                 sh './infra/deploy.sh'
             }
         }
     }
+ 
+    post {
+        success {
+            echo 'Deployment succeeded!'
+        }
+        failure {
+            echo 'Deployment failed!'
+        }
+    }
 }
+ 
