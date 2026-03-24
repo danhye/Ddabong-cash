@@ -9,4 +9,3 @@ logging:
   level:
     com.ssafy.a108: DEBUG
     org.hibernate.SQL: DEBUG
-
