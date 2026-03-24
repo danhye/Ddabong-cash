@@ -14,14 +14,14 @@ services:
       - backend
       - ai
     restart: unless-stopped
- 
+
   frontend:
     build:
       context: ../frontend
       dockerfile: Dockerfile
     container_name: frontend
     restart: unless-stopped
- 
+
   backend:
     build:
       context: ../backend
@@ -37,7 +37,7 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
- 
+
   ai:
     build:
       context: ../ai
@@ -51,10 +51,12 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
- 
+
   db:
     image: pgvector/pgvector:pg16
     container_name: db
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_DB: a108
       POSTGRES_USER: postgres
@@ -67,7 +69,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
- 
+
   redis:
     image: redis:7-alpine
     container_name: redis
@@ -79,7 +81,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
- 
+
   jenkins:
     build:
       context: ..
@@ -93,7 +95,7 @@ services:
     group_add:
       - "113"
     restart: unless-stopped
- 
+
 volumes:
   postgres_data:
   redis_data:
