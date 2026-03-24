@@ -11,4 +11,6 @@ public interface BusinessService {
 
     BusinessLoginResponse login(LoginRequest request);
 
+    void logout(String accessToken);
+
 }
