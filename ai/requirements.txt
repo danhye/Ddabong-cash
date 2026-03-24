@@ -4,3 +4,5 @@ sqlalchemy
 pydantic
 httpx
 python-dotenv
+numpy
+scikit-learn
