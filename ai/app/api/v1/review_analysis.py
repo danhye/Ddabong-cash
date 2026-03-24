@@ -5,14 +5,13 @@ from app.services.review_analysis_service import ReviewAnalysisService
 
 
 router = APIRouter()
+service = ReviewAnalysisService()
 
 
 @router.post(
-    "/analyze",
+    "/stores/{store_id}/analyze",
     response_model=BatchAnalyzeResponse,
     response_model_exclude_none=True,
 )
-def analyze_reviews(request: BatchAnalyzeRequest) -> BatchAnalyzeResponse:
-    # 리뷰 분석 배치 실행 엔드포인트
-    service = ReviewAnalysisService()
+def analyze_reviews(store_id: int, request: BatchAnalyzeRequest) -> BatchAnalyzeResponse:
     return service.run_batch(request)

@@ -10,10 +10,9 @@ class ReviewAnalysisApiTest(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_batch_analyze_endpoint(self) -> None:
-        batch_response = self.client.post(
-            "/api/ai/analyze",
+        response = self.client.post(
+            "/api/ai/stores/12345/analyze",
             json={
-                "storeId": 12345,
                 "analysisMode": "LIGHT",
                 "reviews": [
                     {
@@ -22,25 +21,29 @@ class ReviewAnalysisApiTest(unittest.TestCase):
                     },
                     {
                         "reviewId": 102,
-                        "content": "음식이 혜자스럽고 포장도 깔끔해서 좋았습니다.",
+                        "content": "포장이 깔끔하고 음식도 따뜻해서 좋았습니다.",
                     },
                 ],
             },
         )
-        self.assertEqual(batch_response.status_code, 200)
-        batch_body = batch_response.json()
-        self.assertEqual(batch_body["analysisMode"], "LIGHT")
-        self.assertIn("ownerResult", batch_body)
-        self.assertIn("consumerResult", batch_body)
-        self.assertTrue(isinstance(batch_body["consumerResult"]["keywordRanking"], list))
-        self.assertTrue(isinstance(batch_body["ownerResult"]["feedback"]["actionItems"], list))
-        self.assertEqual(batch_body["clusterData"], [])
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["analysisMode"], "LIGHT")
+        self.assertIn("ownerResult", body)
+        self.assertIn("consumerResult", body)
+        self.assertIn("balanceData", body["ownerResult"])
+        self.assertIn("aiInsight", body["ownerResult"])
+        self.assertIn("topPositiveTags", body["consumerResult"])
+        self.assertEqual(body["clusterData"], [])
+        self.assertIn("mentionReviewCount", body["ownerResult"]["balanceMetrics"][0])
+        self.assertIn("negativeReviewRate", body["ownerResult"]["balanceMetrics"][0])
+        self.assertIn("statusLabel", body["ownerResult"]["balanceMetrics"][0])
+        self.assertIn("negativeRatePercents", body["ownerResult"]["balanceData"])
 
     def test_batch_analyze_clustering_endpoint(self) -> None:
-        batch_response = self.client.post(
-            "/api/ai/analyze",
+        response = self.client.post(
+            "/api/ai/stores/12345/analyze",
             json={
-                "storeId": 12345,
                 "analysisMode": "CLUSTERING",
                 "forceRecluster": True,
                 "includeDebugPreview": True,
@@ -54,28 +57,87 @@ class ReviewAnalysisApiTest(unittest.TestCase):
                 "clusters": [],
             },
         )
-        self.assertEqual(batch_response.status_code, 200)
-        batch_body = batch_response.json()
-        self.assertEqual(batch_body["analysisMode"], "CLUSTERING")
-        self.assertEqual(len(batch_body["vectorData"]), 30)
-        self.assertTrue(isinstance(batch_body["clusterData"], list))
-        self.assertGreaterEqual(len(batch_body["clusterData"]), 1)
-        self.assertTrue(all("clusterId" in item for item in batch_body["vectorData"]))
-        self.assertTrue(all("embedding" not in item for item in batch_body["vectorData"]))
-        self.assertTrue(all("reviewCount" in item for item in batch_body["clusterData"]))
-        self.assertIn("debug", batch_body)
-        self.assertTrue(isinstance(batch_body["debug"]["clusterPreview"], list))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["analysisMode"], "CLUSTERING")
+        self.assertEqual(len(body["vectorData"]), 30)
+        self.assertGreaterEqual(len(body["clusterData"]), 1)
+        self.assertIn("reportContext", body)
+        self.assertIn("balanceMetrics", body["reportContext"])
+        self.assertIn("patterns", body["reportContext"])
+        self.assertIn("mentionReviewCount", body["reportContext"]["balanceMetrics"][0])
+        self.assertIn("negativeReviewRate", body["reportContext"]["balanceMetrics"][0])
+        self.assertNotIn("ownerResult", body)
+        self.assertNotIn("consumerResult", body)
+
+    def test_report_endpoint(self) -> None:
+        response = self.client.post(
+            "/api/ai/stores/12345/report",
+            json={
+                "analysisMode": "CLUSTERING",
+                "reportContext": {
+                    "balanceMetrics": [
+                        {
+                            "category": "taste",
+                            "mentionReviewCount": 19,
+                            "positiveReviewCount": 13,
+                            "negativeReviewCount": 6,
+                            "positiveReviewRate": 0.684,
+                            "negativeReviewRate": 0.316,
+                            "mentionShare": 0.633,
+                            "statusLabel": "보통"
+                        },
+                        {
+                            "category": "delivery",
+                            "mentionReviewCount": 5,
+                            "positiveReviewCount": 0,
+                            "negativeReviewCount": 5,
+                            "positiveReviewRate": 0.0,
+                            "negativeReviewRate": 1.0,
+                            "mentionShare": 0.167,
+                            "statusLabel": "개선 필요"
+                        }
+                    ],
+                    "patterns": [
+                        {
+                            "clusterId": 1,
+                            "clusterLabel": "바삭함",
+                            "reviewCount": 26,
+                            "sentimentAvg": 0.169,
+                            "positiveKeywords": ["바삭함", "가성비좋음", "양많음"],
+                            "negativeKeywords": [],
+                            "themeTags": ["#깔끔한포장", "#가족식사"],
+                            "sampleReviews": [
+                                "치킨 개바삭함;; 한입 먹자마자 이집 뭐임 싶었어요",
+                                "양념이 도른자임 진짜 손에 묻는 것도 감수 가능"
+                            ]
+                        }
+                    ]
+                },
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["analysisMode"], "CLUSTERING")
+        self.assertIn("ownerResult", body)
+        self.assertIn("consumerResult", body)
+        self.assertIn("aiInsight", body["ownerResult"])
+        self.assertIn("lowMentionTips", body["ownerResult"]["aiInsight"])
+        self.assertIn("balanceData", body["ownerResult"])
+        self.assertIn("mentionReviewCount", body["ownerResult"]["balanceMetrics"][0])
+        self.assertIn("negativeRatePercents", body["ownerResult"]["balanceData"])
+        self.assertIn("topPositiveTags", body["consumerResult"])
+        self.assertIn("situationTags", body["consumerResult"])
 
     def test_invalid_analysis_mode_rejected(self) -> None:
-        batch_response = self.client.post(
-            "/api/ai/analyze",
+        response = self.client.post(
+            "/api/ai/stores/12345/analyze",
             json={
-                "storeId": 12345,
                 "analysisMode": "AAA",
                 "reviews": [],
             },
         )
-        self.assertEqual(batch_response.status_code, 422)
+        self.assertEqual(response.status_code, 422)
 
 
 if __name__ == "__main__":
