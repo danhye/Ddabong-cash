@@ -57,6 +57,7 @@ class LightResponseNormalizer:
                         item.get("themeTags", []),
                         allowed_theme_tags,
                     ),
+                    "tag_hints": hint["tag_hints"],
                     "analysis_source": "llm",
                 }
             )
