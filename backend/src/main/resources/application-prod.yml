@@ -39,8 +39,17 @@ encryption:
 
 server:
   port: 8080
+  forward-headers-strategy: framework
 
 logging:
   level:
     root: WARN
     com.ssafy.a108: INFO
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui/index.html
+    enabled: true
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
