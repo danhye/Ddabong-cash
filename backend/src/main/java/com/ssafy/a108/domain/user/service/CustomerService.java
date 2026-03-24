@@ -10,4 +10,6 @@ public interface CustomerService {
     CustomerRegisterResponse register(CustomerRegisterRequest request);
 
     CustomerLoginResponse login(LoginRequest request);
+
+    void logout(String accessToken);
 }

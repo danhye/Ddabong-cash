@@ -123,4 +123,25 @@ public class BusinessServiceImpl implements BusinessService{
                 .ownerName(business.getOwnerName())
                 .build();
     }
+
+    @Transactional
+    public void logout(String accessToken) {
+
+        // 1. AccessToken에서 userId 추출
+        Integer userId = jwtProvider.getUserId(accessToken);
+
+        // 2. AccessToken 블랙리스트 등록
+        long accessTtlSeconds = jwtProperties.getAccessTokenExpiration() / 1000;
+        redisRepository.save(
+                "blacklist:" + accessToken,
+                "logout",
+                accessTtlSeconds
+        );
+
+        // 3. RefreshToken 삭제
+        redisRepository.delete("refresh:" + userId);
+
+        // 4. Role 삭제
+        redisRepository.delete("role:" + userId);
+    }
 }

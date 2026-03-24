@@ -3,8 +3,8 @@
 -- 전체 테이블 생성 및 제약조건 설정
 -- =============================================
 
--- user
-CREATE TABLE user (
+-- users
+CREATE TABLE users (
                        user_id         SERIAL          NOT NULL,
                        email           VARCHAR(255)    NOT NULL,
                        name            VARCHAR(50)     NOT NULL,
@@ -17,13 +17,13 @@ CREATE TABLE user (
                        CONSTRAINT UQ_USERS_EMAIL UNIQUE (email)
 );
 
-COMMENT ON COLUMN user.email           IS '로그인아이디';
-COMMENT ON COLUMN user.name            IS '성명';
-COMMENT ON COLUMN user.password_hash   IS '암호화된 비밀번호 (BCrypt 60자)';
-COMMENT ON COLUMN user.user_status     IS '계정 상태값 (ACTIVE, INACTIVE)';
-COMMENT ON COLUMN user.last_login_at   IS '마지막 로그인 시간';
-COMMENT ON COLUMN user.created_at      IS '생성시각';
-COMMENT ON COLUMN user.updated_at      IS '수정시각';
+COMMENT ON COLUMN users.email           IS '로그인아이디';
+COMMENT ON COLUMN users.name            IS '성명';
+COMMENT ON COLUMN users.password_hash   IS '암호화된 비밀번호 (BCrypt 60자)';
+COMMENT ON COLUMN users.user_status     IS '계정 상태값 (ACTIVE, INACTIVE)';
+COMMENT ON COLUMN users.last_login_at   IS '마지막 로그인 시간';
+COMMENT ON COLUMN users.created_at      IS '생성시각';
+COMMENT ON COLUMN users.updated_at      IS '수정시각';
 
 -- customer
 CREATE TABLE customer (
@@ -38,7 +38,7 @@ CREATE TABLE customer (
                           updated_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
                           CONSTRAINT PK_CUSTOMER PRIMARY KEY (customer_id),
                           CONSTRAINT FK_USERS_TO_CUSTOMER
-                              FOREIGN KEY (customer_id) REFERENCES user (user_id)
+                              FOREIGN KEY (customer_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN customer.nickname         IS '사용자 닉네임';
@@ -60,7 +60,7 @@ CREATE TABLE business (
                           CONSTRAINT PK_BUSINESS PRIMARY KEY (business_id),
                           CONSTRAINT UQ_BUSINESS_NUMBER UNIQUE (business_number),
                           CONSTRAINT FK_USERS_TO_BUSINESS
-                              FOREIGN KEY (business_id) REFERENCES user (user_id)
+                              FOREIGN KEY (business_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN business.business_number  IS '사업자등록번호';
@@ -79,7 +79,7 @@ CREATE TABLE accounts (
                           user_id             INTEGER         NOT NULL,
                           CONSTRAINT PK_ACCOUNTS PRIMARY KEY (account_id),
                           CONSTRAINT FK_USERS_TO_ACCOUNTS
-                              FOREIGN KEY (user_id) REFERENCES user (user_id)
+                              FOREIGN KEY (user_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN accounts.bank_code            IS '은행식별코드';
@@ -100,7 +100,7 @@ CREATE TABLE wallets (
                          user_id         INTEGER,
                          CONSTRAINT PK_WALLETS PRIMARY KEY (wallet_id),
                          CONSTRAINT FK_USERS_TO_WALLETS
-                             FOREIGN KEY (user_id) REFERENCES user (user_id)
+                             FOREIGN KEY (user_id) REFERENCES users (user_id)  -- ✅ 수정
 );
 
 COMMENT ON COLUMN wallets.wallet_type     IS '지갑유형 (CUSTOMER, PLATFORM)';

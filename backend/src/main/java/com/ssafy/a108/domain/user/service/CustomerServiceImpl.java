@@ -58,7 +58,7 @@ public class CustomerServiceImpl implements CustomerService{
 
         // 4. Customer 저장
         Customer customer = Customer.builder()
-                .users(user)
+                .user(user)
                 .nickname(request.getNickname())
                 .phone1(request.getPhone1())
                 .phone2(request.getPhone2())
@@ -72,7 +72,7 @@ public class CustomerServiceImpl implements CustomerService{
         Wallet wallet = Wallet.builder()
                 .walletType(WalletType.CUSTOMER)
                 .walletAddress("0x" + user.getUserId())
-                .users(user)
+                .user(user)
                 .build();
         walletRepository.save(wallet);
 
@@ -136,5 +136,26 @@ public class CustomerServiceImpl implements CustomerService{
                 .customerId(user.getUserId())
                 .nickname(customer.getNickname())
                 .build();
+    }
+
+    @Transactional
+    public void logout(String accessToken) {
+
+        // 1. AccessToken에서 userId 추출
+        Integer userId = jwtProvider.getUserId(accessToken);
+
+        // 2. AccessToken 블랙리스트 등록 (남은 만료시간 동안 유지)
+        long accessTtlSeconds = jwtProperties.getAccessTokenExpiration() / 1000;
+        redisRepository.save(
+                "blacklist:" + accessToken,
+                "logout",
+                accessTtlSeconds
+        );
+
+        // 3. RefreshToken 삭제
+        redisRepository.delete("refresh:" + userId);
+
+        // 4. Role 삭제
+        redisRepository.delete("role:" + userId);
     }
 }
