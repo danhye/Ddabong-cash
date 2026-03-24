@@ -7,6 +7,9 @@ import com.ssafy.a108.domain.user.dto.response.CustomerRegisterResponse;
 import com.ssafy.a108.domain.user.service.CustomerService;
 import com.ssafy.a108.domain.user.service.CustomerServiceImpl;
 import com.ssafy.a108.global.common.response.ApiResponse;
+import com.ssafy.a108.global.error.BusinessException;
+import com.ssafy.a108.global.error.ErrorCode;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,5 +41,29 @@ public class CustomerController {
             @Valid @RequestBody LoginRequest request) {
         CustomerLoginResponse response = customerService.login(request);
         return ResponseEntity.ok(ApiResponse.success("로그인에 성공했습니다.", response));
+    }
+
+    // 소비자 로그아웃
+    @PostMapping("/auth/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            HttpServletRequest request) {
+
+        String accessToken = extractToken(request);
+        if(accessToken == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+
+        customerService.logout(accessToken);
+        return ResponseEntity
+                .ok(ApiResponse.success("로그아웃 되었습니다."));
+    }
+
+    // Authorization 헤더에서 토큰 추출
+    private String extractToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if(header != null && header.startsWith("Bearer ")) {
+            return header.substring(7);
+        }
+        return null;
     }
 }
