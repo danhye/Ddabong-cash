@@ -1,8 +1,11 @@
 package com.ssafy.a108.domain.business.controller;
 
 import com.ssafy.a108.domain.business.dto.request.BusinessRegisterRequest;
+import com.ssafy.a108.domain.business.dto.request.BusinessUpdateRequest;
 import com.ssafy.a108.domain.business.dto.response.BusinessLoginResponse;
+import com.ssafy.a108.domain.business.dto.response.BusinessProfileResponse;
 import com.ssafy.a108.domain.business.dto.response.BusinessRegisterResponse;
+import com.ssafy.a108.domain.business.dto.response.BusinessUpdateResponse;
 import com.ssafy.a108.domain.business.service.BusinessService;
 import com.ssafy.a108.global.common.dto.request.LoginRequest;
 import com.ssafy.a108.global.common.response.ApiResponse;
@@ -49,7 +52,7 @@ public class BusinessController {
     public ResponseEntity<ApiResponse<Void>> logout(
             HttpServletRequest request) {
 
-        String accessToken = extrackToken(request);
+        String accessToken = extractToken(request);
         if(accessToken == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
@@ -59,8 +62,43 @@ public class BusinessController {
                 .ok(ApiResponse.success("로그아웃 되었습니다."));
     }
 
+    // 사업자 정보 조회
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<BusinessProfileResponse>> getProfile(
+            HttpServletRequest request) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        BusinessProfileResponse response = businessService.getProfile(userId);
+        return ResponseEntity
+                .ok(ApiResponse.success("사업자 정보 조회에 성공했습니다.", response));
+    }
+
+    // 사업자 정보 수정
+    @PatchMapping("/me")
+    public ResponseEntity<ApiResponse<BusinessUpdateResponse>> updateProfile(
+            HttpServletRequest request,
+            @Valid @RequestBody BusinessUpdateRequest updateRequest) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        BusinessUpdateResponse response = businessService.updateProfile(userId, updateRequest);
+        return ResponseEntity
+                .ok(ApiResponse.success("사업자 정보가 수정되었습니다.", response));
+    }
+
+    // 사업자 회원 탈퇴
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> deactivate(
+            HttpServletRequest request) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        String accessToken = extractToken(request);
+        businessService.deactivate(userId, accessToken);
+        return ResponseEntity
+                .ok(ApiResponse.success("회원 탈퇴가 완료되었습니다."));
+    }
+
     // Authorization 헤더에서 토큰 추출
-    private String extrackToken(HttpServletRequest request) {
+    private String extractToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if(header != null && header.startsWith("Bearer ")) {
             return header.substring(7);
