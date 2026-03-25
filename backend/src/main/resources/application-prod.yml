@@ -53,3 +53,15 @@ springdoc:
   api-docs:
     path: /v3/api-docs
     enabled: true
+
+ssafy:
+  api:
+    base-url: https://finopenapi.ssafy.io/ssafy/api/v1
+    api-key: ${SSAFY_API_KEY}
+    manager-id: ${SSAFY_MANAGER_ID}
+    institution-code: "00100"
+    fintech-app-no: "001"
+    platform-account-no: ${SSAFY_PLATFORM_ACCOUNT_NO}
+    platform-user-key: ${SSAFY_PLATFORM_USER_KEY}
+    account-type-unique-no: ${SSAFY_ACCOUNT_TYPE_UNIQUE_NO}
+    auth-text: "DDABONG"
