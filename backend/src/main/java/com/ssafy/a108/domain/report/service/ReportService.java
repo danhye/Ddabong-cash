@@ -136,7 +136,7 @@ public class ReportService {
                 .analysisMode(report.getAnalysisMode())
                 .balanceData(OwnerBalanceDataResponse.builder()
                         .radarLabels(extractStringList(balanceData.get("radarLabels")))
-                        .radarScores(extractIntegerList(balanceData.get("negativeRatePercents")))
+                        .radarScores(toPositiveScores(balanceData.get("negativeRatePercents")))
                         .mentionCounts(extractIntegerList(balanceData.get("mentionReviewCounts")))
                         .build())
                 .aiInsight(OwnerAiInsightResponse.builder()
@@ -299,6 +299,12 @@ public class ReportService {
         return list.stream()
                 .map(this::toInteger)
                 .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private List<Integer> toPositiveScores(Object value) {
+        return extractIntegerList(value).stream()
+                .map(score -> Math.max(0, 100 - score))
                 .toList();
     }
 
