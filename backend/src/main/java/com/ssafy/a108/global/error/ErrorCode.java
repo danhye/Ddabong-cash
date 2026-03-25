@@ -29,6 +29,8 @@ public enum ErrorCode {
     DUPLICATE_ACCOUNT(HttpStatus.CONFLICT, "DUPLICATE_ACCOUNT", "이미 등록된 계좌가 존재합니다."),
     ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "등록된 계좌가 없습니다."),
     INVALID_BANK_CODE(HttpStatus.BAD_REQUEST, "INVALID_BANK_CODE", "유효하지 않은 은행 코드입니다."),
+    INVALID_ACCOUNT_NO(HttpStatus.BAD_REQUEST, "INVALID_ACCOUNT_NO", "유효하지 않은 계좌번호입니다."),
+    INVALID_AUTH_CODE(HttpStatus.BAD_REQUEST, "INVALID_AUTH_CODE", "인증코드가 일치하지 않습니다."),
 
     // Store
     STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "STORE_NOT_FOUND", "존재하지 않는 가게입니다."),
