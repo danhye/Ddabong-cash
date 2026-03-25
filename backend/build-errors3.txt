@@ -1,0 +1,41 @@
+
+> Task :compileJava FAILED
+C:\Users\SSAFY\Desktop\backend_hs\S14P21A108\backend\src\main\java\com\ssafy\a108\domain\order\service\OrderService.java:258: error: incompatible types: int cannot be converted to Short
+                        .quantity(item.getQuantity().intValue())
+                                                             ^
+C:\Users\SSAFY\Desktop\backend_hs\S14P21A108\backend\src\main\java\com\ssafy\a108\domain\order\service\OrderService.java:260: error: incompatible types: inference variable T has incompatible bounds
+        ).collect(Collectors.toList());
+                 ^
+    equality constraints: OrderItemInfo
+    lower bounds: Object
+  where T is a type-variable:
+    T extends Object declared in method <T>toList()
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+2 errors
+
+[Incubating] Problems report is available at: file:///C:/Users/SSAFY/Desktop/backend_hs/S14P21A108/backend/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler output below.
+  C:\Users\SSAFY\Desktop\backend_hs\S14P21A108\backend\src\main\java\com\ssafy\a108\domain\order\service\OrderService.java:258: error: incompatible types: int cannot be converted to Short
+                          .quantity(item.getQuantity().intValue())
+                                                               ^
+  C:\Users\SSAFY\Desktop\backend_hs\S14P21A108\backend\src\main\java\com\ssafy\a108\domain\order\service\OrderService.java:260: error: incompatible types: inference variable T has incompatible bounds
+          ).collect(Collectors.toList());
+                   ^
+      equality constraints: OrderItemInfo
+      lower bounds: Object
+    where T is a type-variable:
+      T extends Object declared in method <T>toList()
+  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+  2 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed

@@ -1,0 +1,1 @@
+# review_analysis_detail mapping\nfrom app.db.base import Base\nfrom sqlalchemy import Column, Integer, Text\nclass ReviewAnalysisDetail(Base):\n    __tablename__ = 'review_analysis_detail'\n    id = Column(Integer, primary_key=True, index=True)\n

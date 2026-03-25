@@ -1,2 +1,10 @@
 package com.ssafy.a108.global.auth;
-public class CustomUserDetails {}
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public class CustomUserDetails {
+    private Integer userId;
+}
