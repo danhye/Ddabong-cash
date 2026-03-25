@@ -1,2 +1,0 @@
-C:/SSAFY/A108_1/S14P21A108/frontend/build/.cxx/debug/5f2yl4wh/x86_64/CMakeFiles/edit_cache.dir
-C:/SSAFY/A108_1/S14P21A108/frontend/build/.cxx/debug/5f2yl4wh/x86_64/CMakeFiles/rebuild_cache.dir
