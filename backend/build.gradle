@@ -22,6 +22,9 @@ dependencies {
 	// Spring Boot Web
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 
+	// Spring Security
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+
 	// Spring Data JPA
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
@@ -30,6 +33,10 @@ dependencies {
 
 	// Redis
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+	// Web3j
+	implementation 'org.web3j:core:4.10.3'
+	implementation 'org.web3j:contracts:4.10.3'
 
 	// JWT
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -55,6 +62,9 @@ dependencies {
 
 	// Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-test'
+	testImplementation 'org.springframework.boot:spring-boot-test-autoconfigure'
+	testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

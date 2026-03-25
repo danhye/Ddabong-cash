@@ -26,6 +26,9 @@ public class Wallet extends BaseEntity {
     @Column(name = "wallet_address", nullable = false, length = 42)
     private String walletAddress;
 
+    @Column(name = "wallet_private_key_enc", length = 512)
+    private String walletPrivateKeyEnc;
+
     @Column(name = "balance", nullable = false)
     private Integer balance;
 
@@ -35,9 +38,10 @@ public class Wallet extends BaseEntity {
     private Users users;
 
     @Builder
-    public Wallet(WalletType walletType, String walletAddress, Users users) {
+    public Wallet(WalletType walletType, String walletAddress, String walletPrivateKeyEnc, Users users) {
         this.walletType = walletType;
         this.walletAddress = walletAddress;
+        this.walletPrivateKeyEnc = walletPrivateKeyEnc;
         this.balance = 0;
         this.users = users;
     }
@@ -53,5 +57,13 @@ public class Wallet extends BaseEntity {
             throw new IllegalArgumentException("잔액이 부족합니다.");
         }
         this.balance -= amount;
+    }
+
+    public void updateAddress(String address) {
+        this.walletAddress = address;
+    }
+
+    public void updatePrivateKeyEnc(String encryptedKey) {
+        this.walletPrivateKeyEnc = encryptedKey;
     }
 }

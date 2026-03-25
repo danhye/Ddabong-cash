@@ -10,11 +10,14 @@ import com.ssafy.a108.domain.user.repository.UsersRepository;
 import com.ssafy.a108.domain.wallet.entity.Wallet;
 import com.ssafy.a108.domain.wallet.entity.WalletType;
 import com.ssafy.a108.domain.wallet.repository.WalletRepository;
+import com.ssafy.a108.global.common.util.AesEncryptor;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.web3j.crypto.ECKeyPair;
+import org.web3j.crypto.Keys;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +26,7 @@ public class CustomerService {
     private final UsersRepository usersRepository;
     private final CustomerRepository customerRepository;
     private final WalletRepository walletRepository;
+    private final AesEncryptor aesEncryptor;
 
     // 소비자 회원가입
     @Transactional
@@ -58,13 +62,24 @@ public class CustomerService {
         customerRepository.save(customer);
 
         // 5. Wallet 생성 (임시 주소 - 추후 블록체인 연동 시 교체)
+        String walletAddress;
+        String privateKeyHex;
+        try {
+            ECKeyPair ecKeyPair = Keys.createEcKeyPair();
+            walletAddress = "0x" + Keys.getAddress(ecKeyPair.getPublicKey());
+            privateKeyHex = String.format("%064x", ecKeyPair.getPrivateKey());
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR);
+        }
+        String encryptedPrivateKey = aesEncryptor.encrypt(privateKeyHex);
         Wallet wallet = Wallet.builder()
                 .walletType(WalletType.CUSTOMER)
-                .walletAddress("0x" + users.getUserId())
+                .walletAddress(walletAddress)
+                .walletPrivateKeyEnc(encryptedPrivateKey)
                 .users(users)
                 .build();
         walletRepository.save(wallet);
 
-        return new CustomerRegisterResponse(users, customer);
+        return new CustomerRegisterResponse(users, customer, wallet);
     }
 }
