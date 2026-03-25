@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../features/auth/presentation/page/login_page.dart';
 import '../features/auth/presentation/page/signup_page.dart';
 import '../features/home/presentation/page/main_shell_page.dart';
+import '../features/home/presentation/page/business_shell_page.dart';
 import '../features/order/presentation/page/order_create_page.dart';
 import '../features/order/presentation/page/order_detail_page.dart';
 import '../features/order/presentation/page/order_history_page.dart';
@@ -27,6 +28,7 @@ class AppRoutes {
   static const login = '/login';
   static const signup = '/signup';
   static const main = '/main';
+  static const businessMain = '/business/main';
   static const storeList = '/stores';
   static const storeDetail = '/stores/detail';
   static const orderCreate = '/orders/create';
@@ -54,6 +56,8 @@ class AppRouter {
         return _material(const SignupPage());
       case AppRoutes.main:
         return _material(const MainShellPage());
+      case AppRoutes.businessMain:
+        return _material(const BusinessShellPage());
       case AppRoutes.storeList:
         return _material(const StoreListPage());
       case AppRoutes.storeDetail:

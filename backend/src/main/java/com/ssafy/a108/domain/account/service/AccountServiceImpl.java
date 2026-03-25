@@ -133,7 +133,7 @@ public class AccountServiceImpl implements AccountService {
 
         return new AccountResponse(
                 account,
-                aesEncryptor.maskAccountNumber(decryptedAccountNo)
+                decryptedAccountNo
         );
     }
 }

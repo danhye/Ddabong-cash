@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/features/profile/presentation/page/business_profile_page.dart';
+
+class BusinessShellPage extends StatefulWidget {
+  const BusinessShellPage({super.key});
+
+  @override
+  State<BusinessShellPage> createState() => _BusinessShellPageState();
+}
+
+class _BusinessShellPageState extends State<BusinessShellPage> {
+  int currentIndex = 0;
+
+  final pages = [
+    const Center(child: Text('매장 관리 (준비 중)')),
+    const Center(child: Text('주문 접수 (준비 중)')),
+    const Center(child: Text('정산 관리 (준비 중)')),
+    const BusinessProfilePage(),
+  ];
+
+  final titles = const [
+    '매장 관리',
+    '주문 내역',
+    '정산',
+    '마이페이지',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final ownerName = authProvider.businessProfile?.ownerName ?? '점주님';
+    
+    final displayTitles = [
+      titles[0],
+      titles[1],
+      titles[2],
+      currentIndex == 3 ? ownerName : titles[3],
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(displayTitles[currentIndex]),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: IndexedStack(
+              index: currentIndex,
+              children: pages,
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: currentIndex,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.store_outlined), label: '매장'),
+          NavigationDestination(icon: Icon(Icons.list_alt_rounded), label: '주문'),
+          NavigationDestination(icon: Icon(Icons.payments_outlined), label: '정산'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: '내 정보'),
+        ],
+        onDestinationSelected: (value) {
+          setState(() => currentIndex = value);
+        },
+      ),
+    );
+  }
+}

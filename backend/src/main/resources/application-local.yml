@@ -11,14 +11,9 @@ spring:
       connection-timeout: 30000
 
   jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
+    jpa:
       hibernate:
-        format_sql: true
-        default_schema: public
+        ddl-auto: update
 
   flyway:
     enabled: false

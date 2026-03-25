@@ -9,10 +9,13 @@ class ApiConstants {
 
   static const String customerMe = '/api/customers/me';
   static const String businessMe = '/api/businesses/me';
+  static const String customerLogout = '/api/customers/auth/logout';
+  static const String businessLogout = '/api/businesses/auth/logout';
 
   // Consumer app only
+  static const customerAccountAuth = '/api/customers/me/account/auth';
+  static const customerAccount = '/api/customers/me/account';
   static const consumerExchangeAccount = '/api/consumers/me/exchange-account';
-  static const consumerDeleteMe = '/api/consumers/me';
   static String orderReviewContract(int orderId) =>
       '/api/orders/$orderId/review-contract';
   static const myReviewContracts = '/api/review-contracts/me';
