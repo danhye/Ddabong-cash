@@ -1,59 +1,25 @@
 package com.ssafy.a108.domain.business.service;
 
-import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.ssafy.a108.domain.business.dto.request.BusinessRegisterRequest;
+import com.ssafy.a108.domain.business.dto.request.BusinessUpdateRequest;
+import com.ssafy.a108.domain.business.dto.response.BusinessLoginResponse;
+import com.ssafy.a108.domain.business.dto.response.BusinessProfileResponse;
 import com.ssafy.a108.domain.business.dto.response.BusinessRegisterResponse;
-import com.ssafy.a108.domain.business.entity.Business;
-import com.ssafy.a108.domain.business.repository.BusinessRepository;
-import com.ssafy.a108.domain.user.entity.Users;
-import com.ssafy.a108.domain.user.repository.UsersRepository;
-import com.ssafy.a108.global.error.BusinessException;
-import com.ssafy.a108.global.error.ErrorCode;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import com.ssafy.a108.domain.business.dto.response.BusinessUpdateResponse;
+import com.ssafy.a108.global.common.dto.request.LoginRequest;
 
-@Service
-@RequiredArgsConstructor
-public class BusinessService {
+public interface BusinessService {
 
-    private final UsersRepository usersRepository;
-    private final BusinessRepository businessRepository;
+    BusinessRegisterResponse register(BusinessRegisterRequest request);
 
-    // 사업자 회원가입
-    @Transactional
-    public BusinessRegisterResponse register(BusinessRegisterRequest request) {
+    BusinessLoginResponse login(LoginRequest request);
 
-        // 1. 이메일 중복 확인
-        if (usersRepository.existsByEmail(request.getEmail())) {
-            throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
-        }
+    void logout(String accessToken);
 
-        // 2. 사업자등록번호 중복 확인
-        if (businessRepository.existsByBusinessNumber(request.getBusinessNumber())) {
-            throw new BusinessException(ErrorCode.DUPLICATE_BUSINESS_NUMBER);
-        }
+    BusinessProfileResponse getProfile(Integer userId);
 
-        // 3. 비밀번호 BCrypt 암호화
-        String passwordHash = BCrypt.withDefaults()
-                .hashToString(12, request.getPassword().toCharArray());
+    BusinessUpdateResponse updateProfile(Integer userId, BusinessUpdateRequest request);
 
-        // 4. Users 저장
-        Users users = Users.builder()
-                .email(request.getEmail())
-                .name(request.getName())
-                .passwordHash(passwordHash)
-                .build();
-        usersRepository.save(users);
+    void deactivate(Integer userId, String accessToken);
 
-        // 5. Business 저장
-        Business business = Business.builder()
-                .users(users)
-                .businessNumber(request.getBusinessNumber())
-                .ownerName(request.getOwnerName())
-                .build();
-        businessRepository.save(business);
-
-        return new BusinessRegisterResponse(users, business);
-    }
 }

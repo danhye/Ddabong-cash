@@ -1,6 +1,6 @@
 package com.ssafy.a108.domain.wallet.entity;
 
-import com.ssafy.a108.domain.user.entity.Users;
+import com.ssafy.a108.domain.user.entity.User;
 import com.ssafy.a108.global.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -32,14 +32,14 @@ public class Wallet extends BaseEntity {
     // users 테이블과 N:1 단방향
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
-    private Users users;
+    private User user;
 
     @Builder
-    public Wallet(WalletType walletType, String walletAddress, Users users) {
+    public Wallet(WalletType walletType, String walletAddress, User user) {
         this.walletType = walletType;
         this.walletAddress = walletAddress;
         this.balance = 0;
-        this.users = users;
+        this.user = user;
     }
 
     // 잔액 증가
