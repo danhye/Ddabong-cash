@@ -1,6 +1,11 @@
 class Env {
-  Env._();
+  static const bool isProd = bool.fromEnvironment('dart.vm.product');
 
-  static const String baseUrl = 'http://10.0.2.2:8080'; // Android Emulator loopback
-  // For physical devices or other platforms, use the server's IP address
+  static String get baseUrl {
+    if (isProd) {
+      return "https://j14a108.p.ssafy.io";
+    } else {
+      return "http://10.0.2.2:8080";
+    }
+  }
 }
