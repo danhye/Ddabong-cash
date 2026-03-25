@@ -15,12 +15,14 @@ class AuthProvider extends ChangeNotifier {
   RoleType? _role;
   CustomerProfile? _customerProfile;
   BusinessProfile? _businessProfile;
+  Map<String, dynamic>? _account;
 
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _role != null;
   RoleType? get role => _role;
   CustomerProfile? get customerProfile => _customerProfile;
   BusinessProfile? get businessProfile => _businessProfile;
+  Map<String, dynamic>? get account => _account;
 
   Future<bool> tryAutoLogin() async {
     final token = await SecureStorageService.getAccessToken();
@@ -29,6 +31,7 @@ class AuthProvider extends ChangeNotifier {
       _role = roleStr == 'CUSTOMER' ? RoleType.customer : RoleType.business;
       if (_role == RoleType.customer) {
         _customerProfile = await _repository.fetchCustomerProfile();
+        await fetchAccount();
       } else {
         _businessProfile = await _repository.fetchBusinessProfile();
       }
@@ -63,6 +66,7 @@ class AuthProvider extends ChangeNotifier {
       _role = role;
       if (role == RoleType.customer) {
         _customerProfile = await _repository.fetchCustomerProfile();
+        await fetchAccount();
       } else {
         _businessProfile = await _repository.fetchBusinessProfile();
       }
@@ -99,11 +103,40 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    _role = null;
-    _customerProfile = null;
-    _businessProfile = null;
-    await SecureStorageService.clearAll();
+    try {
+      if (_role == RoleType.customer) {
+        await _repository.logoutCustomer();
+      } else if (_role == RoleType.business) {
+        await _repository.logoutBusiness();
+      }
+    } catch (e) {
+      print('Logout API error: $e');
+    } finally {
+      _role = null;
+      _customerProfile = null;
+      _businessProfile = null;
+      await SecureStorageService.clearAll();
+      notifyListeners();
+    }
+  }
+
+  Future<void> deactivate() async {
+    _isLoading = true;
     notifyListeners();
+    try {
+      if (_role == RoleType.customer) {
+        await _repository.deleteCustomer();
+      } else if (_role == RoleType.business) {
+        await _repository.deleteBusiness();
+      }
+      await logout();
+    } catch (e) {
+      print('Deactivate API error: $e');
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> updateCustomerProfile(CustomerUpdateRequest request) async {
@@ -125,6 +158,52 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _repository.updateBusinessProfile(request);
       _businessProfile = await _repository.fetchBusinessProfile();
+      notifyListeners();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> registerAccount(String bankCode, String accountNo, String authCode) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      await _repository.confirmAccountAuth(accountNo, authCode);
+      if (_role == RoleType.customer) {
+        _customerProfile = await _repository.fetchCustomerProfile();
+        await fetchAccount();
+      }
+      notifyListeners();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String> requestAccountAuth(String bankCode, String accountNo) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final response = await _repository.requestAccountAuth(bankCode, accountNo);
+      final data = response['data'] as Map<String, dynamic>;
+      return data['authCode'] as String;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAccount() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final response = await _repository.fetchAccount();
+      _account = response['data'] as Map<String, dynamic>?;
+      notifyListeners();
+    } catch (e) {
+      print('AuthProvider.fetchAccount error: $e');
+      _account = null;
       notifyListeners();
     } finally {
       _isLoading = false;

@@ -112,4 +112,47 @@ class AuthRepository {
       data: request.toJson(),
     );
   }
+
+  Future<void> logoutCustomer() async {
+    await _dio.post(ApiConstants.customerLogout);
+  }
+
+  Future<void> logoutBusiness() async {
+    await _dio.post(ApiConstants.businessLogout);
+  }
+
+  Future<void> deleteCustomer() async {
+    await _dio.delete(ApiConstants.customerMe);
+  }
+
+  Future<void> deleteBusiness() async {
+    await _dio.delete(ApiConstants.businessMe);
+  }
+
+  Future<Map<String, dynamic>> requestAccountAuth(String bankCode, String accountNo) async {
+    final response = await _dio.post(
+      ApiConstants.customerAccountAuth,
+      data: {
+        'bankCode': bankCode,
+        'accountNo': accountNo,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> confirmAccountAuth(String accountNo, String authCode) async {
+    final response = await _dio.post(
+      ApiConstants.customerAccount,
+      data: {
+        'accountNo': accountNo,
+        'authCode': authCode,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> fetchAccount() async {
+    final response = await _dio.get(ApiConstants.customerAccount);
+    return response.data as Map<String, dynamic>;
+  }
 }

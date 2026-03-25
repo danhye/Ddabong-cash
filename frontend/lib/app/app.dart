@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/page/login_page.dart';
+import 'package:flutter_application_1/features/auth/data/model/role_type.dart';
 import 'package:flutter_application_1/features/home/presentation/page/main_shell_page.dart';
+import 'package:flutter_application_1/features/home/presentation/page/business_shell_page.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -30,6 +32,10 @@ class DeliveryRewardApp extends StatelessWidget {
                   );
                 }
                 if (snapshot.data == true) {
+                  final role = context.read<AuthProvider>().role;
+                  if (role == RoleType.business) {
+                    return const BusinessShellPage();
+                  }
                   return const MainShellPage();
                 }
                 return const LoginPage();

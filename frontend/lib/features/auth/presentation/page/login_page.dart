@@ -96,7 +96,11 @@ class _LoginPageState extends State<LoginPage> {
                                 );
                                 if (context.mounted) {
                                   Navigator.pushReplacementNamed(
-                                      context, AppRoutes.main);
+                                    context, 
+                                    _selectedRole == RoleType.business 
+                                        ? AppRoutes.businessMain 
+                                        : AppRoutes.main,
+                                  );
                                 }
                               } catch (e) {
                                 if (context.mounted) {

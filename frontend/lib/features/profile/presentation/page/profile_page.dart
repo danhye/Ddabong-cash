@@ -76,13 +76,55 @@ class ProfilePage extends StatelessWidget {
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.danger,
+            minimumSize: const Size.fromHeight(56),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
-          onPressed: () {
-            // Implement logout
-            authProvider.logout();
-            Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
+          onPressed: () async {
+            await authProvider.logout();
+            if (context.mounted) {
+              Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
+            }
           },
           child: const Text('로그아웃'),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('회원 탈퇴'),
+                content: const Text('정말로 탈퇴하시겠습니까? 모든 정보가 삭제됩니다.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('취소'),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await authProvider.deactivate();
+                      if (context.mounted) {
+                        Navigator.pushNamedAndRemoveUntil(
+                          context, 
+                          AppRoutes.login, 
+                          (route) => false,
+                        );
+                      }
+                    },
+                    child: const Text('탈퇴', style: TextStyle(color: AppColors.danger)),
+                  ),
+                ],
+              ),
+            );
+          },
+          child: const Text(
+            '회원 탈퇴',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+              decoration: TextDecoration.underline,
+            ),
+          ),
         ),
       ],
     );
