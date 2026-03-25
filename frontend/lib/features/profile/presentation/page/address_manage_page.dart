@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/app_page_shell.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
 
 class AddressManagePage extends StatelessWidget {
   const AddressManagePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
     return AppPageShell(
       title: '기본 주소 관리',
       child: ListView(
@@ -24,24 +26,23 @@ class AddressManagePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                const Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandSoft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text('기본', style: TextStyle(color: AppColors.brand, fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text('집', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Icon(Icons.home_outlined),
+                    SizedBox(width: 8),
+                    Text('현재 주소', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text('서울시 강남구 테헤란로 152', style: TextStyle(fontSize: 15)),
+                Text(
+                  authProvider.customerProfile?.defaultAddress ?? '주소 정보 없음',
+                  style: const TextStyle(fontSize: 15),
+                ),
                 const SizedBox(height: 4),
-                const Text('101동 1203호', style: TextStyle(color: Colors.black54, fontSize: 14)),
+                Text(
+                  authProvider.customerProfile?.detailAddress ?? '',
+                  style: const TextStyle(color: Colors.black54, fontSize: 14),
+                ),
               ],
             ),
           ),
@@ -53,10 +54,10 @@ class AddressManagePage extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, AppRoutes.addressSearch);
               },
-              icon: const Icon(Icons.add),
-              label: const Text('새 주소 추가', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              icon: const Icon(Icons.edit_location_alt_outlined),
+              label: const Text('주소 수정', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.black87,
+                foregroundColor: AppColors.brand,
                 side: BorderSide(color: Colors.grey.shade300),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),

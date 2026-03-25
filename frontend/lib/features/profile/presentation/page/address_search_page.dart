@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/app_page_shell.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/features/auth/data/model/user_update_request.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
 
 class AddressSearchPage extends StatefulWidget {
   const AddressSearchPage({super.key});
@@ -85,11 +87,25 @@ class _AddressSearchPageState extends State<AddressSearchPage> {
                         leading: const Icon(Icons.location_on_outlined, color: Colors.black45),
                         title: Text(_searchResults[index], style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: const Text('도로명 주소 (검색 결과)'),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${_searchResults[index]} (으)로 주소가 설정되었습니다.')),
-                          );
-                          Navigator.pop(context); // 주소 선택 후 이전 화면으로 복귀
+                        onTap: () async {
+                          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                          try {
+                            await authProvider.updateCustomerProfile(
+                              CustomerUpdateRequest(defaultAddress: _searchResults[index]),
+                            );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('${_searchResults[index]} (으)로 주소가 설정되었습니다.')),
+                              );
+                              Navigator.pop(context);
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('주소 설정 실패: $e')),
+                              );
+                            }
+                          }
                         },
                       );
                     },

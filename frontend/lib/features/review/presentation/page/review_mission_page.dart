@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/section_card.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
 
 class ReviewMissionPage extends StatelessWidget {
   const ReviewMissionPage({super.key});

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/page/login_page.dart';
+import 'package:flutter_application_1/features/home/presentation/page/main_shell_page.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -8,12 +11,34 @@ class DeliveryRewardApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '리뷰리워드 딜리버리',
-      debugShowCheckedModeBanner: false,
-      theme: appTheme,
-      initialRoute: AppRoutes.login,
-      onGenerateRoute: AppRouter.onGenerateRoute,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: Builder(
+        builder: (context) {
+          return MaterialApp(
+            title: '리뷰리워드 딜리버리',
+            debugShowCheckedModeBanner: false,
+            theme: appTheme,
+            home: FutureBuilder<bool>(
+              future: context.read<AuthProvider>().tryAutoLogin(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.data == true) {
+                  return const MainShellPage();
+                }
+                return const LoginPage();
+              },
+            ),
+            onGenerateRoute: AppRouter.onGenerateRoute,
+          );
+        },
+      ),
     );
   }
 }

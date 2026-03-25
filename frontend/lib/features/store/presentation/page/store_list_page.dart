@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/app_page_shell.dart';
-import '../widget/store_card.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
+import 'package:flutter_application_1/features/store/presentation/widget/store_card.dart';
 
 class StoreListPage extends StatelessWidget {
   const StoreListPage({super.key});

@@ -9,6 +9,7 @@ class CommonTextField extends StatelessWidget {
     this.maxLines = 1,
     this.obscureText = false,
     this.controller,
+    this.readOnly = false,
   });
 
   final String label;
@@ -17,6 +18,7 @@ class CommonTextField extends StatelessWidget {
   final int maxLines;
   final bool obscureText;
   final TextEditingController? controller;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class CommonTextField extends StatelessWidget {
           keyboardType: keyboardType,
           maxLines: maxLines,
           obscureText: obscureText,
+          readOnly: readOnly,
           decoration: InputDecoration(hintText: hintText),
         ),
       ],

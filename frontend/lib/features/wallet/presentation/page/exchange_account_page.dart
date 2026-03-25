@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../../shared/widgets/app_page_shell.dart';
-import '../../../../shared/widgets/common_button.dart';
-import '../../../../shared/widgets/common_text_field.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
+import 'package:flutter_application_1/shared/widgets/common_button.dart';
+import 'package:flutter_application_1/shared/widgets/common_text_field.dart';
 
 class ExchangeAccountPage extends StatefulWidget {
   const ExchangeAccountPage({super.key});
@@ -67,9 +68,14 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
             keyboardType: TextInputType.number,
           ),
           const SizedBox(height: 16),
-          const CommonTextField(
+          CommonTextField(
             label: '예금주',
             hintText: '홍길동',
+            controller: TextEditingController(
+              text: Provider.of<AuthProvider>(context, listen: false).customerProfile?.name ?? 
+                    Provider.of<AuthProvider>(context, listen: false).businessProfile?.name ?? 
+                    '',
+            ),
           ),
           const SizedBox(height: 32),
           const CommonButton(label: '계좌 저장'),

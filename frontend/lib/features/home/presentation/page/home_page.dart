@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-
-import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/section_card.dart';
-import '../../../store/presentation/widget/store_card.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
+import 'package:flutter_application_1/features/store/presentation/widget/store_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -108,17 +109,19 @@ class _HomePageState extends State<HomePage> {
               SectionCard(
                 child: GestureDetector(
                   onTap: () => Navigator.pushNamed(context, AppRoutes.addressManage),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.location_on_outlined),
-                      SizedBox(width: 8),
+                      const Icon(Icons.location_on_outlined),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '서울시 강남구 테헤란로 152, 101동 1203호',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          Provider.of<AuthProvider>(context).customerProfile?.defaultAddress ?? 
+                          Provider.of<AuthProvider>(context).businessProfile?.name ?? 
+                          '주소를 설정해주세요',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      Icon(Icons.keyboard_arrow_down_rounded),
+                      const Icon(Icons.keyboard_arrow_down_rounded),
                     ],
                   ),
                 ),
