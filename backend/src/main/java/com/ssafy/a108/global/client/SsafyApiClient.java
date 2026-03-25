@@ -23,7 +23,7 @@ public class SsafyApiClient {
 
     // 공통 헤더 생성 (userKey 포함)
     public Map<String, Object> createHeader(String apiName, String userKey) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String time = now.format(DateTimeFormatter.ofPattern("HHmmss"));
         String uniqueNo = generateUniqueNo(date, time);
