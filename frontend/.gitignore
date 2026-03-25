@@ -12,10 +12,25 @@ build/
 *.iws
 .vscode/
 
-# 빌드 결과물
-/build/
-web/
-
 # 환경변수
 .env
 *.env
+
+# Flutter / Gradle build cache
+android/.gradle/
+android/local.properties
+
+# Flutter generated plugin files
+android/app/src/main/java/io/flutter/plugins/
+ios/Runner/GeneratedPluginRegistrant.h
+ios/Runner/GeneratedPluginRegistrant.m
+linux/flutter/generated_plugin_registrant.cc
+linux/flutter/generated_plugin_registrant.h
+linux/flutter/generated_plugins.cmake
+macos/Flutter/GeneratedPluginRegistrant.swift
+windows/flutter/generated_plugin_registrant.cc
+windows/flutter/generated_plugin_registrant.h
+windows/flutter/generated_plugins.cmake
+
+# Flutter cache
+native_hooks/
