@@ -1,1 +1,0 @@
-# review_analysis_vector mapping\nfrom app.db.base import Base\nfrom sqlalchemy import Column, Integer, String\nclass ReviewAnalysisVector(Base):\n    __tablename__ = 'review_analysis_vector'\n    id = Column(Integer, primary_key=True, index=True)\n
