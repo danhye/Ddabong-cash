@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/router.dart';
-import '../../../../shared/widgets/section_card.dart';
-import '../../../reward/presentation/widget/reward_transaction_tile.dart';
-import '../widget/exchange_button.dart';
-import '../widget/wallet_balance_card.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
+import 'package:flutter_application_1/features/reward/presentation/widget/reward_transaction_tile.dart';
+import 'package:flutter_application_1/features/wallet/presentation/widget/exchange_button.dart';
+import 'package:flutter_application_1/features/wallet/presentation/widget/wallet_balance_card.dart';
 
 class WalletPage extends StatelessWidget {
   const WalletPage({super.key});

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/theme.dart';
-import '../../../order/presentation/page/order_history_page.dart';
-import '../../../profile/presentation/page/profile_page.dart';
-import '../../../wallet/presentation/page/wallet_page.dart';
-import 'home_page.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/features/order/presentation/page/order_history_page.dart';
+import 'package:flutter_application_1/features/profile/presentation/page/profile_page.dart';
+import 'package:flutter_application_1/features/wallet/presentation/page/wallet_page.dart';
+import 'package:flutter_application_1/features/home/presentation/page/home_page.dart';
 
 class MainShellPage extends StatefulWidget {
   const MainShellPage({super.key});
@@ -32,9 +33,21 @@ class _MainShellPageState extends State<MainShellPage> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final userName = authProvider.customerProfile?.nickname ?? 
+                     authProvider.businessProfile?.ownerName ?? 
+                     '마이페이지';
+    
+    final displayTitles = [
+      titles[0],
+      titles[1],
+      titles[2],
+      currentIndex == 3 ? userName : titles[3],
+    ];
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(titles[currentIndex]),
+        title: Text(displayTitles[currentIndex]),
         actions: [
           if (currentIndex == 0)
             IconButton(

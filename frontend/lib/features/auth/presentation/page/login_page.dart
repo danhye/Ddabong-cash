@@ -1,12 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/common_button.dart';
+import 'package:flutter_application_1/shared/widgets/common_text_field.dart';
+import 'package:flutter_application_1/features/auth/data/model/role_type.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/widget/role_selector.dart';
 
-import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/common_button.dart';
-import '../../../../shared/widgets/common_text_field.dart';
-
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  RoleType _selectedRole = RoleType.customer;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,22 +58,56 @@ class LoginPage extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 36),
-                const CommonTextField(
+                RoleSelector(
+                  selectedRole: _selectedRole,
+                  onRoleChanged: (role) {
+                    setState(() {
+                      _selectedRole = role;
+                    });
+                  },
+                ),
+                const SizedBox(height: 24),
+                CommonTextField(
                   label: '이메일',
                   hintText: 'example@email.com',
                   keyboardType: TextInputType.emailAddress,
+                  controller: _emailController,
                 ),
                 const SizedBox(height: 16),
-                const CommonTextField(
+                CommonTextField(
                   label: '비밀번호',
                   hintText: '비밀번호를 입력하세요',
                   obscureText: true,
+                  controller: _passwordController,
                 ),
                 const SizedBox(height: 24),
-                CommonButton(
-                  label: '로그인',
-                  onPressed: () =>
-                      Navigator.pushReplacementNamed(context, AppRoutes.main),
+                Consumer<AuthProvider>(
+                  builder: (context, authProvider, child) {
+                    return CommonButton(
+                      label: authProvider.isLoading ? '로그인 중...' : '로그인',
+                      onPressed: authProvider.isLoading
+                          ? null
+                          : () async {
+                              try {
+                                await authProvider.login(
+                                  _emailController.text,
+                                  _passwordController.text,
+                                  _selectedRole,
+                                );
+                                if (context.mounted) {
+                                  Navigator.pushReplacementNamed(
+                                      context, AppRoutes.main);
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('로그인 실패: $e')),
+                                  );
+                                }
+                              }
+                            },
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 CommonSecondaryButton(

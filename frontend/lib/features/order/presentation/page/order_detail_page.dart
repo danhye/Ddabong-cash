@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/router.dart';
-import '../../../../shared/widgets/app_page_shell.dart';
-import '../../../../shared/widgets/section_card.dart';
-import '../widget/order_item_card.dart';
-import '../widget/order_summary.dart';
+import 'package:flutter_application_1/app/router.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
+import 'package:flutter_application_1/features/order/presentation/widget/order_item_card.dart';
+import 'package:flutter_application_1/features/order/presentation/widget/order_summary.dart';
 
 class OrderDetailPage extends StatelessWidget {
   const OrderDetailPage({super.key});

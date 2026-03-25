@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/theme.dart';
-import '../../../../shared/widgets/common_button.dart';
-import '../../../../shared/widgets/common_text_field.dart';
-import '../../../../shared/widgets/section_card.dart';
-import '../widget/order_item_card.dart';
-import '../widget/order_summary.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/common_button.dart';
+import 'package:flutter_application_1/shared/widgets/common_text_field.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
+import 'package:flutter_application_1/features/order/presentation/widget/order_item_card.dart';
+import 'package:flutter_application_1/features/order/presentation/widget/order_summary.dart';
 
 class OrderCreatePage extends StatelessWidget {
   const OrderCreatePage({super.key});
@@ -21,13 +22,16 @@ class OrderCreatePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
               children: [
-                const SectionCard(
+                SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('배달 주소', style: TextStyle(fontWeight: FontWeight.w800)),
-                      SizedBox(height: 8),
-                      Text('서울시 강남구 테헤란로 152, 101동 1203호'),
+                      const Text('배달 주소', style: TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      Text(
+                        Provider.of<AuthProvider>(context).customerProfile?.defaultAddress ?? 
+                        '주소를 설정해주세요',
+                      ),
                     ],
                   ),
                 ),

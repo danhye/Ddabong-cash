@@ -1,6 +1,15 @@
 class ApiConstants {
   ApiConstants._();
 
+  // Auth endpoints
+  static const customerLogin = '/api/customers/auth/login';
+  static const customerSignup = '/api/customers/auth/signup';
+  static const businessLogin = '/api/businesses/auth/login';
+  static const String businessSignup = '/api/businesses/auth/signup';
+
+  static const String customerMe = '/api/customers/me';
+  static const String businessMe = '/api/businesses/me';
+
   // Consumer app only
   static const consumerExchangeAccount = '/api/consumers/me/exchange-account';
   static const consumerDeleteMe = '/api/consumers/me';
@@ -12,10 +21,6 @@ class ApiConstants {
   static String reviewContractBlockchain(int reviewContractId) =>
       '/api/review-contracts/$reviewContractId/blockchain';
 
-  // Assumed endpoints below need backend confirmation because the screenshot
-  // mixes front-end and internal APIs.
-  static const consumerLogin = '/api/consumers/login';
-  static const consumerSignup = '/api/consumers';
   static const stores = '/api/stores';
   static String storeMenus(int storeId) => '/api/stores/$storeId/menus';
   static const orders = '/api/orders';

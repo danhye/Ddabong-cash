@@ -6,15 +6,17 @@ class CommonButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
+    this.isLoading = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    if (icon != null) {
+    if (icon != null && !isLoading) {
       return FilledButton.icon(
         onPressed: onPressed,
         icon: Icon(icon),
@@ -23,8 +25,14 @@ class CommonButton extends StatelessWidget {
     }
 
     return FilledButton(
-      onPressed: onPressed,
-      child: Text(label),
+      onPressed: isLoading ? null : onPressed,
+      child: isLoading 
+        ? const SizedBox(
+            height: 20, 
+            width: 20, 
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+          )
+        : Text(label),
     );
   }
 }

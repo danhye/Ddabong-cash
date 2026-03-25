@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-
-import '../../../../shared/widgets/app_page_shell.dart';
-import '../widget/review_card.dart';
+import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
+import 'package:flutter_application_1/features/review/presentation/widget/review_card.dart';
 
 class ReviewListPage extends StatelessWidget {
   const ReviewListPage({super.key});

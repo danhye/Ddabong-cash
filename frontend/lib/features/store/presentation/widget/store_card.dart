@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-
-import '../../../../app/theme.dart';
+import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/shared/widgets/section_card.dart';
 
 class StoreCard extends StatelessWidget {
   const StoreCard({
