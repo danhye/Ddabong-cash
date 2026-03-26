@@ -111,7 +111,7 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public ConsumerAnalysisResponse getConsumerAnalysis(Integer storeId) {
+        public ConsumerAnalysisResponse getConsumerAnalysis(Integer storeId) {
         StoreAiReport report = getLatestReportEntity(storeId);
         Map<String, Object> consumerReport = ownerlessMap(report.getConsumerReport());
 

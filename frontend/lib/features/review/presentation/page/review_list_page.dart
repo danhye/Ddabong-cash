@@ -1,58 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
-import 'package:flutter_application_1/features/review/presentation/widget/review_card.dart';
+import '../provider/review_provider.dart';
+import '../widget/review_card.dart';
+import '../widget/review_menu_info.dart';
 
-class ReviewListPage extends StatelessWidget {
+class ReviewListPage extends StatefulWidget {
   const ReviewListPage({super.key});
 
   @override
+  State<ReviewListPage> createState() => _ReviewListPageState();
+}
+
+class _ReviewListPageState extends State<ReviewListPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final storeId = ModalRoute.of(context)!.settings.arguments as int?;
+      if (storeId != null) {
+        context.read<ReviewProvider>().fetchStoreReviews(storeId);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AppPageShell(
-      title: '리뷰',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: const [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterChip(selected: true, onSelected: _noop, label: Text('전체')),
-              FilterChip(selected: false, onSelected: _noop, label: Text('사진 리뷰')),
-              FilterChip(selected: false, onSelected: _noop, label: Text('보상 높은순')),
-            ],
-          ),
-          SizedBox(height: 16),
-          ReviewCard(
-            nickname: '푸드덕후',
-            date: '오늘',
-            content: '바삭하고 따뜻하게 와서 만족했어요. 소스도 넉넉하고 배달도 빨랐습니다.',
-            rewardLabel: '작성 보상 +350R',
-            imageCount: 3,
-            orderedMenu: '양념 반 / 후라이드 반 외 1개',
-          ),
-          SizedBox(height: 12),
-          ReviewCard(
-            nickname: '매운맛좋아',
-            date: '어제',
-            content: '양념이 진하고 맛있어요. 다음에는 순살도 먹어볼게요.',
-            rewardLabel: '좋아요 보상 가능',
-            imageCount: 2,
-            orderedMenu: '순살 양념치킨 1개',
-          ),
-          SizedBox(height: 12),
-          ReviewCard(
-            nickname: '단골손님',
-            date: '3일 전',
-            content: '언제나 변함없이 맛있습니다. 치즈볼은 필수 추가에요!',
-            rewardLabel: '보상 종료',
-            imageCount: 0,
-            orderedMenu: '치즈볼 5개 외 1개',
-            likeRewardStatus: '좋아요 보상 지급 마감',
-          ),
-        ],
-      ),
+    return Consumer<ReviewProvider>(
+      builder: (context, reviewProvider, child) {
+        final state = reviewProvider.state;
+        final reviews = state.storeReviews;
+
+        return AppPageShell(
+          title: '리뷰 전체보기',
+          child: state.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : state.errorMessage != null
+                  ? Center(child: Text(state.errorMessage!, style: const TextStyle(color: Colors.red)))
+                  : reviews.isEmpty
+                      ? const Center(child: Text('첫 리뷰를 작성해 보세요!'))
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          itemCount: reviews.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final review = reviews[index];
+                            return ReviewCard(
+                              nickname: '사용자 ${review.reviewId}',
+                              date: '${review.createdAt.year}.${review.createdAt.month}.${review.createdAt.day}',
+                              content: review.reviewContent,
+                              rewardLabel: '⭐ ${review.rating ?? 0.0}',
+                              orderedMenu: ReviewMenuInfo(
+                                orderId: review.orderId,
+                                fullList: true,
+                              ),
+                              imageCount: 0,
+                              onTap: null, // Detail navigation removed as requested
+                            );
+                          },
+                        ),
+        );
+      },
     );
   }
 }
-
-void _noop(bool _) {}

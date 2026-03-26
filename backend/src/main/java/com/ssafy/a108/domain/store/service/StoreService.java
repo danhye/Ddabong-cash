@@ -6,7 +6,7 @@ import com.ssafy.a108.domain.store.dto.response.StoreListResponse;
 
 public interface StoreService {
 
-    StoreListResponse getStores(int page, int size);
+    StoreListResponse getStores(int page, int size, String keyword);
 
     StoreDetailResponse getStoreDetail(Integer storeId);
 

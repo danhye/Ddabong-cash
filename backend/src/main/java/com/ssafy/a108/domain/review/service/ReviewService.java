@@ -97,7 +97,7 @@ public class ReviewService {
                 .storeName(order.getStore().getStoreName())
                 .reviewContent(review.getReviewContent())
                 .rating(review.getRating() == null ? null : review.getRating().intValue())
-                .reviewStatus(review.getReviewStatus().name())
+                .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
                 .createdAt(review.getCreatedAt())
                 .images(savedImages.stream()
                         .map(image -> ReviewResponse.ImageResponse.builder()
@@ -137,7 +137,7 @@ public class ReviewService {
         Review review = reviewRepository.findDetailByReviewId(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
 
-        if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
+        if (review.getReviewStatus() != null && review.getReviewStatus() == ReviewStatus.INACTIVE) {
             throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
         }
 
@@ -165,7 +165,7 @@ public class ReviewService {
                         .toList())
                 .likeCount((int) likeCount)
                 .isLiked(isLiked)
-                .reviewStatus(review.getReviewStatus().name())
+                .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
                 .createdAt(review.getCreatedAt())
                 .build();
     }
@@ -175,7 +175,7 @@ public class ReviewService {
         Review review = reviewRepository.findDetailByReviewId(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
 
-        if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
+        if (review.getReviewStatus() != null && review.getReviewStatus() == ReviewStatus.INACTIVE) {
             throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
         }
 
@@ -219,11 +219,12 @@ public class ReviewService {
         List<ReviewListResponse.ReviewListItem> items = reviews.stream()
                 .map(review -> ReviewListResponse.ReviewListItem.builder()
                         .reviewId(review.getReviewId())
+                        .orderId(review.getOrder().getOrderId())
                         .storeName(review.getOrder().getStore().getStoreName())
                         .reviewContent(review.getReviewContent())
                         .rating(review.getRating() == null ? null : review.getRating().intValue())
                         .likeCount(likeCountMap.getOrDefault(review.getReviewId(), 0L).intValue())
-                        .reviewStatus(review.getReviewStatus().name())
+                        .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
                         .createdAt(review.getCreatedAt())
                         .build())
                 .collect(Collectors.toList());
@@ -245,6 +246,50 @@ public class ReviewService {
         return ReviewLikeHistoryResponse.builder()
                 .reviews(likePage.getContent())
                 .totalCount(likePage.getTotalElements())
+                .page(page)
+                .size(size)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewListResponse getStoreReviews(Integer storeId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        System.out.println("Fetching reviews for storeId: " + storeId);
+        Page<Review> reviewPage = reviewRepository.findByOrder_Store_StoreId(storeId, pageRequest);
+        System.out.println("Total reviews found in DB: " + reviewPage.getTotalElements());
+
+        List<Review> reviews = reviewPage.getContent();
+        Map<Integer, Long> likeCountMap;
+        if (reviews.isEmpty()) {
+            likeCountMap = Collections.emptyMap();
+        } else {
+            List<Integer> reviewIds = reviews.stream()
+                    .map(Review::getReviewId)
+                    .toList();
+            likeCountMap = reviewLikeRepository.countByReviewIds(reviewIds).stream()
+                    .collect(Collectors.toMap(
+                            row -> (Integer) row[0],
+                            row -> (Long) row[1]
+                    ));
+        }
+
+        List<ReviewListResponse.ReviewListItem> items = reviews.stream()
+                .map(review -> ReviewListResponse.ReviewListItem.builder()
+                        .reviewId(review.getReviewId())
+                        .orderId(review.getOrder().getOrderId())
+                        .storeId(review.getOrder().getStore().getStoreId())
+                        .storeName(review.getOrder().getStore().getStoreName())
+                        .reviewContent(review.getReviewContent())
+                        .rating(review.getRating() == null ? null : review.getRating().intValue())
+                        .likeCount(likeCountMap.getOrDefault(review.getReviewId(), 0L).intValue())
+                        .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
+                        .createdAt(review.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        return ReviewListResponse.builder()
+                .reviews(items)
+                .totalCount(reviewPage.getTotalElements())
                 .page(page)
                 .size(size)
                 .build();

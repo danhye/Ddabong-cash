@@ -18,10 +18,13 @@ public class ReviewListResponse {
     @Builder
     public static class ReviewListItem {
         private Integer reviewId;
+        private Integer orderId;
+        private Integer storeId;
         private String storeName;
         private String reviewContent;
         private Integer rating;
         private Integer likeCount;
+        private Integer imageCount;
         private String reviewStatus;
         private LocalDateTime createdAt;
     }

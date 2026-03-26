@@ -28,14 +28,18 @@ public class StoreServiceImpl implements StoreService {
     private final MenuRepository menuRepository;
 
     // 가게 목록 조회
-    public StoreListResponse getStores(int page, int size) {
+    @Override
+    public StoreListResponse getStores(int page, int size, String keyword) {
 
         Pageable pageable = PageRequest.of(
                 page, size, Sort.by(Sort.Direction.DESC, "storeId"));
 
-        // ACTIVE 가게만 조회 (OPEN/CLOSED 모두 포함)
-        Page<Store> storePage = storeRepository
-                .findByStoreOperate(StoreOperate.ACTIVE, pageable);
+        Page<Store> storePage;
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            storePage = storeRepository.searchStores(StoreOperate.ACTIVE, keyword, pageable);
+        } else {
+            storePage = storeRepository.findByStoreOperate(StoreOperate.ACTIVE, pageable);
+        }
 
         List<StoreListResponse.StoreInfo> storeInfos = storePage.getContent()
                 .stream()

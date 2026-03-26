@@ -5,6 +5,11 @@ import 'package:flutter_application_1/features/auth/presentation/page/login_page
 import 'package:flutter_application_1/features/auth/data/model/role_type.dart';
 import 'package:flutter_application_1/features/home/presentation/page/main_shell_page.dart';
 import 'package:flutter_application_1/features/home/presentation/page/business_shell_page.dart';
+import 'package:flutter_application_1/features/store/presentation/provider/store_provider.dart';
+import 'package:flutter_application_1/features/order/presentation/provider/order_provider.dart';
+import 'package:flutter_application_1/features/cart/presentation/provider/cart_provider.dart';
+import 'package:flutter_application_1/features/review/presentation/provider/review_provider.dart';
+import 'package:flutter_application_1/features/store/presentation/provider/ai_analysis_provider.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -16,6 +21,11 @@ class DeliveryRewardApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => StoreProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => ReviewProvider()),
+        ChangeNotifierProvider(create: (_) => AiAnalysisProvider()),
       ],
       child: Builder(
         builder: (context) {

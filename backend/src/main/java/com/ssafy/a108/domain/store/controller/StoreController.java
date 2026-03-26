@@ -1,5 +1,7 @@
 package com.ssafy.a108.domain.store.controller;
 
+import com.ssafy.a108.domain.review.dto.ReviewListResponse;
+import com.ssafy.a108.domain.review.service.ReviewService;
 import com.ssafy.a108.domain.store.dto.response.MenuListResponse;
 import com.ssafy.a108.domain.store.dto.response.StoreDetailResponse;
 import com.ssafy.a108.domain.store.dto.response.StoreListResponse;
@@ -15,12 +17,14 @@ import org.springframework.web.bind.annotation.*;
 public class StoreController {
 
     private final StoreService storeService;
+    private final ReviewService reviewService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<StoreListResponse>> getStores(
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.success("가게 목록 조회에 성공했습니다.", storeService.getStores(page, size)));
+        return ResponseEntity.ok(ApiResponse.success("가게 목록 조회에 성공했습니다.", storeService.getStores(page, size, keyword)));
     }
 
     @GetMapping("/{storeId}")
@@ -33,5 +37,13 @@ public class StoreController {
     public ResponseEntity<ApiResponse<MenuListResponse>> getStoreMenus(
             @PathVariable Integer storeId) {
         return ResponseEntity.ok(ApiResponse.success("메뉴 목록 조회에 성공했습니다.", storeService.getStoreMenus(storeId)));
+    }
+
+    @GetMapping("/{storeId}/reviews")
+    public ResponseEntity<ApiResponse<ReviewListResponse>> getStoreReviews(
+            @PathVariable Integer storeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success("가게 리뷰 목록 조회에 성공했습니다.", reviewService.getStoreReviews(storeId, page, size)));
     }
 }

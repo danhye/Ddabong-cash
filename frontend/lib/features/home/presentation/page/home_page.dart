@@ -6,6 +6,8 @@ import 'package:flutter_application_1/app/router.dart';
 import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/shared/widgets/section_card.dart';
 import 'package:flutter_application_1/features/store/presentation/widget/store_card.dart';
+import 'package:flutter_application_1/features/store/presentation/provider/store_provider.dart';
+import 'package:flutter_application_1/features/store/data/model/store_model.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -26,8 +28,6 @@ class _HomePageState extends State<HomePage> {
   ];
 
   String _selectedCategory = '전체';
-  List<Map<String, String>> _stores = [];
-  bool _isLoading = false;
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
@@ -36,12 +36,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _loadMoreStores();
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 200) {
-        _loadMoreStores();
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<StoreProvider>().fetchStores();
     });
   }
 
@@ -57,43 +53,18 @@ class _HomePageState extends State<HomePage> {
     if (_selectedCategory == category) return;
     setState(() {
       _selectedCategory = category;
-      _stores.clear();
     });
-    _loadMoreStores();
   }
 
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      setState(() {
-        _searchQuery = query;
-        _stores.clear();
-      });
-      _loadMoreStores();
-    });
-  }
-
-  void _loadMoreStores() {
-    if (_isLoading) return;
-    setState(() => _isLoading = true);
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-      final newStores = List.generate(5, (index) {
-        final total = _stores.length + index + 1;
-        final prefix = _selectedCategory == '전체' ? '인기' : _selectedCategory;
-        final name = _searchQuery.isNotEmpty ? '$_searchQuery 검색된 맛집 $total호점' : '$prefix 맛집 $total호점';
-        return {
-          'name': name,
-          'rating': (4.0 + (total % 10) / 10).toStringAsFixed(1),
-          'eta': '${20 + (total % 5) * 5}~${30 + (total % 5) * 5}분',
-          'fee': total % 3 == 0 ? '배달비 무료' : '배달비 2,000원',
-          'reward': '주문 1만원당 120R',
-        };
-      });
-      setState(() {
-        _stores.addAll(newStores);
-        _isLoading = false;
-      });
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        context.read<StoreProvider>().fetchStores(keyword: query);
+        setState(() {
+          _searchQuery = query;
+        });
+      }
     });
   }
 
@@ -227,35 +198,53 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList.builder(
-            itemCount: _stores.length,
-            itemBuilder: (context, index) {
-              final store = _stores[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: StoreCard(
-                  name: store['name']!,
-                  rating: store['rating']!,
-                  eta: store['eta']!,
-                  fee: store['fee']!,
-                  rewardLabel: store['reward']!,
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.storeDetail),
-                ),
+        Consumer<StoreProvider>(
+          builder: (context, storeProvider, child) {
+            final allStores = storeProvider.state.stores;
+            final filteredStores = allStores.where((store) {
+              final categoryMatch = _selectedCategory == '전체' || store.storeCategory == _selectedCategory;
+              final searchMatch = _searchQuery.isEmpty || store.storeName.contains(_searchQuery);
+              return categoryMatch && searchMatch;
+            }).toList();
+
+            if (storeProvider.state.isLoading && filteredStores.isEmpty) {
+              return const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
               );
-            },
-          ),
-        ),
-        if (_isLoading)
-          const SliverPadding(
-            padding: EdgeInsets.all(16),
-            sliver: SliverToBoxAdapter(
-              child: Center(
-                child: CircularProgressIndicator(),
+            }
+
+            if (filteredStores.isEmpty) {
+              return const SliverFillRemaining(
+                child: Center(child: Text('검색 결과가 없습니다.')),
+              );
+            }
+
+            return SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.builder(
+                itemCount: filteredStores.length,
+                itemBuilder: (context, index) {
+                  final store = filteredStores[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: StoreCard(
+                      name: store.storeName,
+                      rating: '4.9', // placeholder
+                      eta: '25~35분', // placeholder
+                      fee: '배달비 2,000원', // placeholder
+                      rewardLabel: '주문 1만원당 ${store.storeRewardAmount}원',
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.storeDetail,
+                        arguments: store.storeId,
+                      ),
+                    ),
+                  );
+                },
               ),
-            ),
-          ),
+            );
+          },
+        ),
       ],
     );
   }

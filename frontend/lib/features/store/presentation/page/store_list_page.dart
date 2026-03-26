@@ -3,6 +3,8 @@ import 'package:flutter_application_1/app/router.dart';
 import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
 import 'package:flutter_application_1/features/store/presentation/widget/store_card.dart';
+import 'package:flutter_application_1/features/store/presentation/provider/store_provider.dart';
+import 'package:provider/provider.dart';
 
 class StoreListPage extends StatelessWidget {
   const StoreListPage({super.key});
@@ -19,16 +21,18 @@ class StoreListPage extends StatelessWidget {
 
     return AppPageShell(
       title: '가게 목록',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: Column(
         children: [
-          TextField(
-            decoration: InputDecoration(
-              hintText: '가게명, 메뉴명으로 검색',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.tune_rounded),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: '가게명, 메뉴명으로 검색',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.tune_rounded),
+                ),
               ),
             ),
           ),
@@ -37,6 +41,7 @@ class StoreListPage extends StatelessWidget {
             height: 42,
             child: ListView(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: const [
                 _FilterChip(label: '추천순', selected: true),
                 SizedBox(width: 8),
@@ -49,17 +54,42 @@ class StoreListPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          ...stores.map(
-            (store) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: StoreCard(
-                name: store.$1,
-                rating: store.$2,
-                eta: store.$3,
-                fee: store.$4,
-                rewardLabel: store.$5,
-                onTap: () => Navigator.pushNamed(context, AppRoutes.storeDetail),
-              ),
+          Expanded(
+            child: Consumer<StoreProvider>(
+              builder: (context, storeProvider, child) {
+                final stores = storeProvider.state.stores;
+
+                if (storeProvider.state.isLoading && stores.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (stores.isEmpty) {
+                  return const Center(child: Text('가게 정보가 없습니다.'));
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  itemCount: stores.length,
+                  itemBuilder: (context, index) {
+                    final store = stores[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: StoreCard(
+                        name: store.storeName,
+                        rating: '4.9',
+                        eta: '25~35분',
+                        fee: '배달비 2,000원',
+                        rewardLabel: '주문 1만원당 ${store.storeRewardAmount}원',
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.storeDetail,
+                          arguments: store.storeId,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
