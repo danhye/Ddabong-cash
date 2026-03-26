@@ -1,2 +1,252 @@
 package com.ssafy.a108.domain.review.service;
-public class ReviewService {}
+
+import com.ssafy.a108.domain.order.entity.Order;
+import com.ssafy.a108.domain.order.entity.OrderStatus;
+import com.ssafy.a108.domain.order.repository.OrderRepository;
+import com.ssafy.a108.domain.review.dto.CreateReviewRequest;
+import com.ssafy.a108.domain.review.dto.ReviewDetailResponse;
+import com.ssafy.a108.domain.review.dto.ReviewListResponse;
+import com.ssafy.a108.domain.review.dto.ReviewLikeStatusResponse;
+import com.ssafy.a108.domain.review.dto.ReviewLikeHistoryResponse;
+import com.ssafy.a108.domain.review.dto.ReviewResponse;
+import com.ssafy.a108.domain.review.entity.Review;
+import com.ssafy.a108.domain.review.entity.ReviewImage;
+import com.ssafy.a108.domain.review.entity.ReviewStatus;
+import com.ssafy.a108.domain.review.repository.ReviewImageRepository;
+import com.ssafy.a108.domain.review.repository.ReviewLikeRepository;
+import com.ssafy.a108.domain.review.repository.ReviewRepository;
+import com.ssafy.a108.global.error.BusinessException;
+import com.ssafy.a108.global.error.ErrorCode;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@Service
+public class ReviewService {
+
+    private final OrderRepository orderRepository;
+    private final ReviewRepository reviewRepository;
+    private final ReviewImageRepository reviewImageRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
+
+    public ReviewService(OrderRepository orderRepository,
+                         ReviewRepository reviewRepository,
+                         ReviewImageRepository reviewImageRepository,
+                         ReviewLikeRepository reviewLikeRepository) {
+        this.orderRepository = orderRepository;
+        this.reviewRepository = reviewRepository;
+        this.reviewImageRepository = reviewImageRepository;
+        this.reviewLikeRepository = reviewLikeRepository;
+    }
+
+    @Transactional
+    public ReviewResponse createReview(Integer customerId, CreateReviewRequest request) {
+        if (request.getReviewContent() == null || request.getReviewContent().isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+        if (request.getRating() == null || request.getRating() < 1 || request.getRating() > 5) {
+            throw new BusinessException(ErrorCode.INVALID_RATING);
+        }
+        if (request.getImages() != null && request.getImages().size() > 5) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+
+        Order order = orderRepository.findByOrderId(request.getOrderId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        if (!Objects.equals(order.getCustomer().getCustomerId(), customerId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        if (order.getOrderStatus() != OrderStatus.DELIVERED) {
+            throw new BusinessException(ErrorCode.ORDER_NOT_DELIVERED);
+        }
+        if (!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
+            throw new BusinessException(ErrorCode.NOT_AGREED);
+        }
+        if (order.getDeliveredAt() == null) {
+            throw new BusinessException(ErrorCode.ORDER_NOT_DELIVERED);
+        }
+        if (LocalDateTime.now().isAfter(order.getDeliveredAt().plusDays(3))) {
+            throw new BusinessException(ErrorCode.REVIEW_PERIOD_EXPIRED);
+        }
+
+        Review review = reviewRepository.findByOrder_OrderId(order.getOrderId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.CONTRACT_NOT_FOUND));
+
+        if (review.getReviewContent() != null && !review.getReviewContent().isBlank()) {
+            throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS);
+        }
+
+        review.writeContent(request.getReviewContent().trim(), request.getRating().shortValue());
+
+        List<ReviewImage> savedImages = saveImagesIfPresent(review, request.getImages());
+
+        return ReviewResponse.builder()
+                .reviewId(review.getReviewId())
+                .orderId(order.getOrderId())
+                .storeId(order.getStore().getStoreId())
+                .storeName(order.getStore().getStoreName())
+                .reviewContent(review.getReviewContent())
+                .rating(review.getRating() == null ? null : review.getRating().intValue())
+                .reviewStatus(review.getReviewStatus().name())
+                .createdAt(review.getCreatedAt())
+                .images(savedImages.stream()
+                        .map(image -> ReviewResponse.ImageResponse.builder()
+                                .reviewImageId(image.getReviewImageId())
+                                .imageUrl(image.getImageUrl())
+                                .sortOrder(image.getSortOrder() == null ? null : image.getSortOrder().intValue())
+                                .build())
+                        .toList())
+                .build();
+    }
+
+    private List<ReviewImage> saveImagesIfPresent(Review review,
+                                                  List<CreateReviewRequest.ImageRequest> images) {
+        if (images == null || images.isEmpty()) {
+            return Collections.emptyList();
+        }
+        for (CreateReviewRequest.ImageRequest image : images) {
+            if (image.getSortOrder() == null || image.getSortOrder() < 1) {
+                throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            }
+            if (image.getImageUrl() == null || image.getImageUrl().isBlank()) {
+                throw new BusinessException(ErrorCode.INVALID_REQUEST);
+            }
+        }
+        List<ReviewImage> reviewImages = images.stream()
+                .map(image -> ReviewImage.builder()
+                        .review(review)
+                        .imageUrl(image.getImageUrl())
+                        .sortOrder(image.getSortOrder().shortValue())
+                        .build())
+                .toList();
+        return reviewImageRepository.saveAll(reviewImages);
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewDetailResponse getReviewDetail(Integer customerId, Integer reviewId) {
+        Review review = reviewRepository.findDetailByReviewId(reviewId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
+
+        if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+        }
+
+        List<ReviewImage> images = reviewImageRepository
+                .findByReview_ReviewIdOrderBySortOrderAsc(reviewId);
+        long likeCount = reviewLikeRepository.countByReview_ReviewId(reviewId);
+        boolean isLiked = reviewLikeRepository
+                .existsByReview_ReviewIdAndCustomer_CustomerId(reviewId, customerId);
+
+        return ReviewDetailResponse.builder()
+                .reviewId(review.getReviewId())
+                .orderId(review.getOrder().getOrderId())
+                .storeId(review.getOrder().getStore().getStoreId())
+                .storeName(review.getOrder().getStore().getStoreName())
+                .customerId(review.getOrder().getCustomer().getCustomerId())
+                .customerNickname(review.getOrder().getCustomer().getNickname())
+                .reviewContent(review.getReviewContent())
+                .rating(review.getRating() == null ? null : review.getRating().intValue())
+                .images(images.stream()
+                        .map(image -> ReviewDetailResponse.ImageResponse.builder()
+                                .reviewImageId(image.getReviewImageId())
+                                .imageUrl(image.getImageUrl())
+                                .sortOrder(image.getSortOrder() == null ? null : image.getSortOrder().intValue())
+                                .build())
+                        .toList())
+                .likeCount((int) likeCount)
+                .isLiked(isLiked)
+                .reviewStatus(review.getReviewStatus().name())
+                .createdAt(review.getCreatedAt())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewLikeStatusResponse getReviewLikeStatus(Integer customerId, Integer reviewId) {
+        Review review = reviewRepository.findDetailByReviewId(reviewId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
+
+        if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+        }
+
+        long likeCount = reviewLikeRepository.countByReview_ReviewId(reviewId);
+        boolean isLiked = reviewLikeRepository
+                .existsByReview_ReviewIdAndCustomer_CustomerId(reviewId, customerId);
+
+        int totalReward = review.getOrder().getStore().getStoreRewardAmount();
+        int reviewerReward = totalReward * 80 / 100;
+        int likerReward = totalReward - reviewerReward;
+
+        return ReviewLikeStatusResponse.builder()
+                .reviewId(review.getReviewId())
+                .likeCount((int) likeCount)
+                .isLiked(isLiked)
+                .likerReward(likerReward)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewListResponse getMyReviews(Integer customerId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<Review> reviewPage = reviewRepository
+                .findByOrder_Customer_CustomerIdAndReviewContentNot(customerId, "", pageRequest);
+
+        List<Review> reviews = reviewPage.getContent();
+        Map<Integer, Long> likeCountMap;
+        if (reviews.isEmpty()) {
+            likeCountMap = Collections.emptyMap();
+        } else {
+            List<Integer> reviewIds = reviews.stream()
+                    .map(Review::getReviewId)
+                    .toList();
+            likeCountMap = reviewLikeRepository.countByReviewIds(reviewIds).stream()
+                    .collect(Collectors.toMap(
+                            row -> (Integer) row[0],
+                            row -> (Long) row[1]
+                    ));
+        }
+
+        List<ReviewListResponse.ReviewListItem> items = reviews.stream()
+                .map(review -> ReviewListResponse.ReviewListItem.builder()
+                        .reviewId(review.getReviewId())
+                        .storeName(review.getOrder().getStore().getStoreName())
+                        .reviewContent(review.getReviewContent())
+                        .rating(review.getRating() == null ? null : review.getRating().intValue())
+                        .likeCount(likeCountMap.getOrDefault(review.getReviewId(), 0L).intValue())
+                        .reviewStatus(review.getReviewStatus().name())
+                        .createdAt(review.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        return ReviewListResponse.builder()
+                .reviews(items)
+                .totalCount(reviewPage.getTotalElements())
+                .page(page)
+                .size(size)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewLikeHistoryResponse getMyLikedReviews(Integer customerId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<ReviewLikeHistoryResponse.ReviewLikeHistoryItem> likePage =
+                reviewLikeRepository.findLikeHistoryByCustomerId(customerId, pageRequest);
+
+        return ReviewLikeHistoryResponse.builder()
+                .reviews(likePage.getContent())
+                .totalCount(likePage.getTotalElements())
+                .page(page)
+                .size(size)
+                .build();
+    }
+}

@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Base64;
 
 @Component
@@ -17,46 +19,48 @@ public class AesEncryptor {
 
     private static final String ALGORITHM = "AES/CBC/PKCS5Padding";
 
-    // IV는 key의 앞 16바이트 사용
+    private byte[] getKeyBytes() {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return digest.digest(aesProperties.getAesSecretKey().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new RuntimeException("키 파생에 실패했습니다.", e);
+        }
+    }
+
     private IvParameterSpec getIv() {
-        byte[] ivBytes = aesProperties.getAesSecretKey()
-                .substring(0, 16)
-                .getBytes();
+        byte[] keyBytes = getKeyBytes();
+        byte[] ivBytes = new byte[16];
+        System.arraycopy(keyBytes, 0, ivBytes, 0, 16);
         return new IvParameterSpec(ivBytes);
     }
 
     private SecretKeySpec getSecretKey() {
-        return new SecretKeySpec(
-                aesProperties.getAesSecretKey().getBytes(),
-                "AES"
-        );
+        return new SecretKeySpec(getKeyBytes(), "AES");
     }
 
-    // 암호화
     public String encrypt(String plainText) {
         try {
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             cipher.init(Cipher.ENCRYPT_MODE, getSecretKey(), getIv());
-            byte[] encrypted = cipher.doFinal(plainText.getBytes());
+            byte[] encrypted = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(encrypted);
         } catch (Exception e) {
             throw new RuntimeException("암호화 실패", e);
         }
     }
 
-    // 복호화
     public String decrypt(String encryptedText) {
         try {
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), getIv());
             byte[] decoded = Base64.getDecoder().decode(encryptedText);
-            return new String(cipher.doFinal(decoded));
+            return new String(cipher.doFinal(decoded), StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new RuntimeException("복호화 실패", e);
         }
     }
 
-    // 마스킹 처리 (응답 시 사용)
     public String maskAccountNumber(String accountNumber) {
         if (accountNumber == null || accountNumber.length() < 4) {
             return "****";

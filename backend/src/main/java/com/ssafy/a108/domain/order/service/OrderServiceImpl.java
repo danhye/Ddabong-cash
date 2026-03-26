@@ -1,0 +1,375 @@
+package com.ssafy.a108.domain.order.service;
+
+import com.ssafy.a108.domain.order.dto.request.CreateOrderRequest;
+import com.ssafy.a108.domain.order.dto.request.OrderItemRequest;
+import com.ssafy.a108.domain.order.dto.request.UpdateOrderStatusRequest;
+import com.ssafy.a108.domain.order.dto.request.UpdateReviewContractRequest;
+import com.ssafy.a108.domain.order.dto.response.*;
+import com.ssafy.a108.domain.order.entity.Order;
+import com.ssafy.a108.domain.order.entity.OrderItem;
+import com.ssafy.a108.domain.order.entity.OrderStatus;
+import com.ssafy.a108.domain.order.repository.OrderItemRepository;
+import com.ssafy.a108.domain.order.repository.OrderRepository;
+import com.ssafy.a108.domain.review.repository.ReviewRepository;
+import com.ssafy.a108.domain.settlement.entity.Settlement;
+import com.ssafy.a108.domain.settlement.repository.SettlementRepository;
+import com.ssafy.a108.domain.store.entity.Menu;
+import com.ssafy.a108.domain.store.entity.MenuStatus;
+import com.ssafy.a108.domain.store.entity.Store;
+import com.ssafy.a108.domain.store.entity.StoreOperate;
+import com.ssafy.a108.domain.store.repository.MenuRepository;
+import com.ssafy.a108.domain.store.repository.StoreRepository;
+import com.ssafy.a108.domain.user.entity.Customer;
+import com.ssafy.a108.domain.user.repository.CustomerRepository;
+import com.ssafy.a108.global.error.BusinessException;
+import com.ssafy.a108.global.error.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Slf4j
+public class OrderServiceImpl implements OrderService {
+
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final StoreRepository storeRepository;
+    private final MenuRepository menuRepository;
+    private final CustomerRepository customerRepository;
+    private final ReviewRepository reviewRepository;
+    private final SettlementRepository settlementRepository;
+
+    // 주문 생성
+    @Override
+    @Transactional
+    public OrderResponse createOrder(Integer customerId,
+                                     CreateOrderRequest request) {
+
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        Store store = storeRepository.findById(request.getStoreId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+
+        // 폐업한 가게 주문 불가
+        if (store.getStoreOperate() != StoreOperate.ACTIVE) {
+            throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
+        }
+
+        // 주문 금액 계산 + 메뉴 유효성 검증
+        int totalAmount = 0;
+        List<Menu> validMenus = new ArrayList<>();
+        List<Integer> quantities = new ArrayList<>();
+
+        for (OrderItemRequest itemReq : request.getOrderItems()) {
+            Menu menu = menuRepository.findById(itemReq.getMenuId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+
+            // 해당 가게의 메뉴인지 확인
+            if (!menu.getStore().getStoreId().equals(store.getStoreId())) {
+                throw new BusinessException(ErrorCode.MENU_NOT_FOUND);
+            }
+
+            // SALE 상태 메뉴만 주문 가능
+            if (menu.getMenuStatus() != MenuStatus.SALE) {
+                throw new BusinessException(ErrorCode.MENU_NOT_AVAILABLE);
+            }
+
+            totalAmount += menu.getPrice() * itemReq.getQuantity();
+            validMenus.add(menu);
+            quantities.add(itemReq.getQuantity());
+        }
+
+        // likeQuota, rewardPool 계산
+        short likeQuota = (short) Math.floor(totalAmount / 10000.0);
+        int rewardPool = (totalAmount >= 10000)
+                ? (likeQuota * store.getStoreRewardAmount()) : 0;
+
+        // Order 저장
+        Order order = Order.builder()
+                .customer(customer)
+                .store(store)
+                .orderAmount(totalAmount)
+                .rewardPool(rewardPool)
+                .likeQuota(likeQuota)
+                .reviewContractAgreed(request.getReviewContractAgreed())
+                .build();
+        orderRepository.save(order);
+
+        // OrderItem 저장
+        List<OrderItem> orderItems = new ArrayList<>();
+        for (int i = 0; i < validMenus.size(); i++) {
+            OrderItem orderItem = OrderItem.builder()
+                    .order(order)
+                    .menu(validMenus.get(i))
+                    .quantity(quantities.get(i).shortValue())
+                    .build();
+            orderItems.add(orderItem);
+        }
+        orderItemRepository.saveAll(orderItems);
+
+        return OrderResponse.of(order, orderItems);
+    }
+
+    // 주문 상태 변경 (사업자)
+    @Override
+    @Transactional
+    public OrderStatusResponse updateOrderStatus(Integer orderId,
+                                                 UpdateOrderStatusRequest request) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 이미 완료/취소된 주문은 상태 변경 불가
+        if (order.getOrderStatus() == OrderStatus.DELIVERED
+                || order.getOrderStatus() == OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
+        }
+
+        // DELIVERED 또는 CANCELLED만 허용
+        OrderStatus newStatus;
+        try {
+            newStatus = OrderStatus.valueOf(request.getOrderStatus());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
+        }
+
+        if (newStatus != OrderStatus.DELIVERED
+                && newStatus != OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
+        }
+
+        if (newStatus == OrderStatus.DELIVERED) {
+            order.deliver();
+        } else {
+            order.cancel();
+        }
+
+        return OrderStatusResponse.builder()
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus().name())
+                .deliveredAt(order.getDeliveredAt())
+                .reviewContractAgreed(order.getReviewContractAgreed())
+                .rewardPool(order.getRewardPool())
+                .likeQuota((int) order.getLikeQuota())
+                .build();
+    }
+
+    // 리뷰 계약 동의 (소비자)
+    @Override
+    @Transactional
+    public OrderReviewAgreeResponse agreeReviewContract(Integer customerId,
+                                                        Integer orderId,
+                                                        UpdateReviewContractRequest request) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 본인 주문인지 확인
+        if (!order.getCustomer().getCustomerId().equals(customerId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // 배달 완료된 주문만 리뷰 계약 가능
+        if (order.getOrderStatus() != OrderStatus.DELIVERED) {
+            throw new BusinessException(ErrorCode.ORDER_NOT_DELIVERED);
+        }
+
+        // 이미 동의한 경우
+        if (Boolean.TRUE.equals(order.getReviewContractAgreed())) {
+            throw new BusinessException(ErrorCode.ALREADY_AGREED);
+        }
+
+        // false로 요청한 경우
+        if (!request.getReviewContractAgreed()) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+
+        order.agreeReviewContract();
+
+        return OrderReviewAgreeResponse.builder()
+                .orderId(order.getOrderId())
+                .reviewContractAgreed(order.getReviewContractAgreed())
+                .rewardPool(order.getRewardPool())
+                .likeQuota((int) order.getLikeQuota())
+                .updatedAt(order.getUpdatedAt())  // ← Entity updatedAt 사용
+                .build();
+    }
+
+    // 리뷰 작성 가능 여부 확인
+    @Override
+    public OrderWritableResponse checkReviewWritable(Integer customerId,
+                                                     Integer orderId) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 본인 주문인지 확인
+        if (!order.getCustomer().getCustomerId().equals(customerId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        boolean writable = true;
+        String reason = null;
+
+        if (order.getOrderStatus() != OrderStatus.DELIVERED
+                || order.getDeliveredAt() == null) {
+            writable = false;
+            reason = "NOT_DELIVERED";
+        } else if (!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
+            writable = false;
+            reason = "NOT_AGREED";
+        } else if (LocalDateTime.now().isAfter(
+                order.getDeliveredAt().plusDays(3))) {
+            writable = false;
+            reason = "EXPIRED";
+        }
+
+        boolean alreadyWritten = reviewRepository
+                .existsByOrder_OrderId(orderId);
+        if (alreadyWritten) {
+            writable = false;
+            reason = "ALREADY_WRITTEN";
+        }
+
+        LocalDateTime expiredAt = (order.getDeliveredAt() != null)
+                ? order.getDeliveredAt().plusDays(3) : null;
+
+        return OrderWritableResponse.builder()
+                .orderId(order.getOrderId())
+                .writable(writable)
+                .reason(reason)
+                .deliveredAt(order.getDeliveredAt())
+                .expiredAt(expiredAt)
+                .reviewContractAgreed(order.getReviewContractAgreed())
+                .alreadyWritten(alreadyWritten)
+                .build();
+    }
+
+    // 소비자 주문 목록 조회
+    @Override
+    public OrderListResponse getCustomerOrders(Integer customerId,
+                                               int page, int size) {
+
+        Pageable pageable = PageRequest.of(
+                page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<Order> orderPage = orderRepository
+                .findByCustomer_CustomerId(customerId, pageable);
+
+        List<OrderListResponse.OrderSummaryInfo> orders = orderPage
+                .getContent().stream()
+                .map(order -> OrderListResponse.OrderSummaryInfo.builder()
+                        .orderId(order.getOrderId())
+                        .storeName(order.getStore().getStoreName())
+                        .orderAmount(order.getOrderAmount())
+                        .orderStatus(order.getOrderStatus().name())
+                        .reviewContractAgreed(order.getReviewContractAgreed())
+                        .rewardPool(order.getRewardPool())
+                        .likeQuota((int) order.getLikeQuota())
+                        .createdAt(order.getCreatedAt())
+                        .deliveredAt(order.getDeliveredAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        return OrderListResponse.builder()
+                .orders(orders)
+                .totalCount(orderPage.getTotalElements())
+                .page(page)
+                .size(size)
+                .build();
+    }
+
+    // 주문 상세 조회 (소비자)
+    @Override
+    public OrderDetailResponse getOrderDetail(Integer customerId,
+                                              Integer orderId) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 본인 주문인지 확인
+        if (!order.getCustomer().getCustomerId().equals(customerId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        List<OrderItem> items = orderItemRepository
+                .findByOrder_OrderId(orderId);
+
+        List<OrderResponse.OrderItemInfo> itemInfos = items.stream()
+                .map(item -> OrderResponse.OrderItemInfo.builder()
+                        .menuId(item.getMenu().getMenuId())
+                        .menuName(item.getMenu().getMenuName())
+                        .price(item.getMenu().getPrice())
+                        .quantity(item.getQuantity())
+                        .build())
+                .collect(Collectors.toList());
+
+        return OrderDetailResponse.builder()
+                .orderId(order.getOrderId())
+                .storeId(order.getStore().getStoreId())
+                .storeName(order.getStore().getStoreName())
+                .orderAmount(order.getOrderAmount())
+                .orderStatus(order.getOrderStatus().name())
+                .reviewContractAgreed(order.getReviewContractAgreed())
+                .rewardPool(order.getRewardPool())
+                .likeQuota((int) order.getLikeQuota())
+                .deliveredAt(order.getDeliveredAt())
+                .createdAt(order.getCreatedAt())
+                .orderItems(itemInfos)
+                .build();
+    }
+
+    // 주문 정산 조회 (사업자)
+    @Override
+    public OrderSettlementResponse getOrderSettlement(Integer businessId,
+                                                      Integer orderId) {
+
+        log.info("=== getOrderSettlement 시작 ===");
+        log.info("요청 businessId: {}", businessId);
+        log.info("요청 orderId: {}", orderId);
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        log.info("주문의 store business_id: {}",
+                order.getStore().getBusiness().getBusinessId());
+        log.info("businessId 타입: {}", businessId.getClass().getName());
+        log.info("store business_id 타입: {}",
+                order.getStore().getBusiness().getBusinessId().getClass().getName());
+        log.info("equals 결과: {}",
+                order.getStore().getBusiness().getBusinessId().equals(businessId));
+
+        // 해당 가게의 사업자인지 확인
+        if (!order.getStore().getBusiness().getBusinessId()
+                .equals(businessId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        Settlement settlement = settlementRepository
+                .findByOrder_OrderId(orderId)
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.SETTLEMENT_NOT_FOUND));
+
+        return OrderSettlementResponse.builder()
+                .settlementsId(settlement.getSettlementsId())
+                .orderId(order.getOrderId())
+                .totalRewardPool(settlement.getTotalRewardPool())
+                .rewardPaid(settlement.getRewardPaid())
+                .rewardRefunded(settlement.getRewardRefunded())
+                .settledAt(settlement.getSettledAt())
+                .build();
+    }
+}

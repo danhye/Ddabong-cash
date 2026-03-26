@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.time.ZoneId;
 
 @Slf4j
 @Component
@@ -24,7 +23,7 @@ public class SsafyApiClient {
 
     // 공통 헤더 생성 (userKey 포함)
     public Map<String, Object> createHeader(String apiName, String userKey) {
-        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+        LocalDateTime now = LocalDateTime.now();
         String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String time = now.format(DateTimeFormatter.ofPattern("HHmmss"));
         String uniqueNo = generateUniqueNo(date, time);
