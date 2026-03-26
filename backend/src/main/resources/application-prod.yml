@@ -65,3 +65,15 @@ ssafy:
     platform-user-key: ${SSAFY_PLATFORM_USER_KEY}
     account-type-unique-no: ${SSAFY_ACCOUNT_TYPE_UNIQUE_NO}
     auth-text: "DDABONG"
+
+web3:
+  rpc-url: ${WEB3_RPC_URL}
+  private-key: ${WEB3_PRIVATE_KEY}
+  chain-id: ${WEB3_CHAIN_ID}
+  contract:
+    review-ledger-address: ${WEB3_REVIEW_LEDGER_ADDRESS}
+    review-ledger-function: ${WEB3_REVIEW_LEDGER_FUNCTION}
+    reward-token-address: ${WEB3_REWARD_TOKEN_ADDRESS}
+    reward-token-function: transfer
+  gas-price: 20000000000
+  gas-limit: 300000
