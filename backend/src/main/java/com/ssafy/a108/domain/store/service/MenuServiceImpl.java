@@ -1,6 +1,7 @@
 package com.ssafy.a108.domain.store.service;
 
 import com.ssafy.a108.domain.store.dto.request.MenuCreateRequest;
+import com.ssafy.a108.domain.store.dto.request.MenuStatusUpdateRequest;
 import com.ssafy.a108.domain.store.dto.request.MenuUpdateRequest;
 import com.ssafy.a108.domain.store.dto.response.MenuResponse;
 import com.ssafy.a108.domain.store.entity.Menu;
@@ -103,6 +104,30 @@ public class MenuServiceImpl implements MenuService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
 
         menu.update(request.getMenuName(), request.getMenuImage(), request.getPrice());
+        return new MenuResponse(menu);
+    }
+
+    @Override
+    @Transactional
+    public MenuResponse updateMenuStatus(Integer userId, Integer storeId, Integer menuId, MenuStatusUpdateRequest request) {
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+
+        if (!store.getBusiness().getBusinessId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        Menu menu = menuRepository.findByMenuIdAndStore_StoreId(menuId, storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+
+        MenuStatus menuStatus;
+        try {
+            menuStatus = MenuStatus.valueOf(request.getMenuStatus().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+
+        menu.updateStatus(menuStatus);
         return new MenuResponse(menu);
     }
 }

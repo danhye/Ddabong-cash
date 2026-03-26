@@ -1,6 +1,7 @@
 package com.ssafy.a108.domain.store.controller;
 
 import com.ssafy.a108.domain.store.dto.request.MenuCreateRequest;
+import com.ssafy.a108.domain.store.dto.request.MenuStatusUpdateRequest;
 import com.ssafy.a108.domain.store.dto.request.MenuUpdateRequest;
 import com.ssafy.a108.domain.store.dto.response.MenuResponse;
 import com.ssafy.a108.domain.store.service.MenuService;
@@ -104,5 +105,25 @@ public class MenuController {
         Integer userId = (Integer) request.getAttribute("userId");
         MenuResponse response = menuService.updateMenu(userId, storeId, menuId, menuUpdateRequest);
         return ResponseEntity.ok(ApiResponse.success("메뉴가 수정되었습니다.", response));
+    }
+
+    @Operation(summary = "메뉴 상태 변경", description = "점주가 메뉴의 판매 상태를 변경합니다. STOP으로 변경하는 것이 소프트 삭제 역할을 합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "메뉴 상태 변경 성공",
+                    content = @Content(schema = @Schema(implementation = MenuResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "유효하지 않은 상태값"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "해당 가게에 대한 권한 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 가게 또는 메뉴")
+    })
+    @PatchMapping("/{menuId}/status")
+    public ResponseEntity<ApiResponse<MenuResponse>> updateMenuStatus(
+            HttpServletRequest request,
+            @Parameter(description = "가게 ID", required = true) @PathVariable Integer storeId,
+            @Parameter(description = "메뉴 ID", required = true) @PathVariable Integer menuId,
+            @Valid @RequestBody MenuStatusUpdateRequest menuStatusUpdateRequest) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        MenuResponse response = menuService.updateMenuStatus(userId, storeId, menuId, menuStatusUpdateRequest);
+        return ResponseEntity.ok(ApiResponse.success("메뉴 상태가 변경되었습니다.", response));
     }
 }
