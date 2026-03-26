@@ -29,7 +29,6 @@ public class Wallet extends BaseEntity {
     @Column(name = "balance", nullable = false)
     private Integer balance;
 
-    // users 테이블과 N:1 단방향
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
@@ -42,15 +41,17 @@ public class Wallet extends BaseEntity {
         this.user = user;
     }
 
-    // 잔액 증가
+    public void updateAddress(String walletAddress) {
+        this.walletAddress = walletAddress;
+    }
+
     public void increaseBalance(int amount) {
         this.balance += amount;
     }
 
-    // 잔액 감소
     public void decreaseBalance(int amount) {
         if (this.balance < amount) {
-            throw new IllegalArgumentException("잔액이 부족합니다.");
+            throw new IllegalArgumentException("Insufficient balance.");
         }
         this.balance -= amount;
     }

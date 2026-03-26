@@ -56,6 +56,10 @@ public class Review {
         this.rating = rating;
     }
 
+    public void updateRating(Short rating) {
+        this.rating = rating;
+    }
+
     // 리뷰 분석 완료
     public void markAnalyzed() {
         this.isAnalyzed = true;

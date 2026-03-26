@@ -26,12 +26,10 @@ public class JwtFilter extends OncePerRequestFilter {
     private final RedisRepository redisRepository;
     private final ObjectMapper objectMapper;
 
-    // 인증 불필요 경로
+    // Paths that do not require JWT
     private static final List<String> WHITE_LIST = List.of(
-            "/api/customers/auth/signup",
-            "/api/customers/auth/login",
-            "/api/businesses/auth/signup",
-            "/api/businesses/auth/login",
+            "/api/customers/auth/**",
+            "/api/businesses/auth/**",
             "/api/auth/reissue",
             "/api/stores",
             "/api/stores/*",
@@ -49,13 +47,13 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String requestUri = request.getRequestURI();
 
-        // 화이트리스트 경로는 통과
+        // Skip JWT validation for whitelisted paths
         if (isWhiteListed(requestUri)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Authorization 헤더에서 토큰 추출
+        // Authorization header check
         String token = extractToken(request);
         if (token == null) {
             sendErrorResponse(response, ErrorCode.UNAUTHORIZED);
@@ -63,16 +61,16 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         try {
-            // 토큰 유효성 검증
+            // Validate token
             jwtProvider.validateToken(token);
 
-            // 블랙리스트 확인 (로그아웃된 토큰)
+            // Check blacklist (logout)
             if (redisRepository.exists("blacklist:" + token)) {
                 sendErrorResponse(response, ErrorCode.INVALID_TOKEN);
                 return;
             }
 
-            // 요청에 userId, role 저장
+            // Bind user info to request
             Integer userId = jwtProvider.getUserId(token);
             String role = jwtProvider.getRole(token);
             request.setAttribute("userId", userId);
@@ -85,7 +83,7 @@ public class JwtFilter extends OncePerRequestFilter {
         }
     }
 
-    // Bearer 토큰 추출
+    // Bearer token extraction
     private String extractToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
@@ -94,13 +92,13 @@ public class JwtFilter extends OncePerRequestFilter {
         return null;
     }
 
-    // 화이트리스트 확인
+    // Whitelist match
     private boolean isWhiteListed(String uri) {
         return WHITE_LIST.stream()
                 .anyMatch(pattern -> pathMatcher.match(pattern, uri));
     }
 
-    // 에러 응답 전송
+    // Write error response
     private void sendErrorResponse(HttpServletResponse response,
                                    ErrorCode errorCode) throws IOException {
         response.setStatus(errorCode.getHttpStatus().value());
