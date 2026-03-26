@@ -140,4 +140,37 @@ public class SsafyApiClient {
         }
         return null;
     }
+
+    // 계좌 입금
+    public void deposit(String accountNo, Long amount, String summary) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", createHeader("updateDemandDepositAccountDeposit", ssafyApiProperties.getPlatformUserKey()));
+        body.put("accountNo", accountNo);
+        body.put("transactionBalance", amount);
+        body.put("transactionSummary", summary);
+
+        post("/edu/demandDeposit/updateDemandDepositAccountDeposit", body);
+    }
+
+    // 플랫폼 계좌 거래내역 조회
+    public List<Map<String, Object>> getPlatformTransactions(
+            String startDate, String endDate) {
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", createHeader(
+                "inquireTransactionHistoryList",
+                ssafyApiProperties.getPlatformUserKey()));
+        body.put("accountNo", ssafyApiProperties.getPlatformAccountNo());
+        body.put("startDate", startDate);
+        body.put("endDate", endDate);
+        body.put("transactionType", "A");
+        body.put("orderByType", "DESC");
+
+        Map<String, Object> response = post(
+                "/edu/demandDeposit/inquireTransactionHistoryList",
+                body);
+
+        Map<String, Object> rec = (Map<String, Object>) response.get("REC");
+        return (List<Map<String, Object>>) rec.get("list");
+    }
 }

@@ -10,6 +10,7 @@ import com.ssafy.a108.domain.order.entity.OrderItem;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
 import com.ssafy.a108.domain.order.repository.OrderItemRepository;
 import com.ssafy.a108.domain.order.repository.OrderRepository;
+import com.ssafy.a108.domain.review.entity.Review;
 import com.ssafy.a108.domain.review.repository.ReviewRepository;
 import com.ssafy.a108.domain.settlement.entity.Settlement;
 import com.ssafy.a108.domain.settlement.repository.SettlementRepository;
@@ -21,6 +22,8 @@ import com.ssafy.a108.domain.store.repository.MenuRepository;
 import com.ssafy.a108.domain.store.repository.StoreRepository;
 import com.ssafy.a108.domain.user.entity.Customer;
 import com.ssafy.a108.domain.user.repository.CustomerRepository;
+import com.ssafy.a108.global.client.SsafyApiClient;
+import com.ssafy.a108.global.config.SsafyApiProperties;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +53,8 @@ public class OrderServiceImpl implements OrderService {
     private final CustomerRepository customerRepository;
     private final ReviewRepository reviewRepository;
     private final SettlementRepository settlementRepository;
+    private final SsafyApiClient ssafyApiClient;
+    private final SsafyApiProperties ssafyApiProperties;
 
     // 주문 생성
     @Override
@@ -153,6 +158,39 @@ public class OrderServiceImpl implements OrderService {
 
         if (newStatus == OrderStatus.DELIVERED) {
             order.deliver();
+
+            // 리뷰 이벤트 동의 여부에 따라
+            if(Boolean.TRUE.equals(order.getReviewContractAgreed())) { // 동의했다면
+                // 1. 플랫폼 계좌에 (주문금액 - 보상금) 입금
+                int transferAmount = order.getOrderAmount() - order.getRewardPool();
+                ssafyApiClient.deposit(
+                        ssafyApiProperties.getPlatformAccountNo(),
+                        (long) transferAmount,
+                        "DDABONG 주문" + order.getOrderId() + "입금"
+                );
+
+                // 2. 플랫폼 지갑 토큰 생성
+
+                // 3. wallet_transactions 생성
+
+            } else { // 동의하지 않았다면
+                // 1. 플랫폼 계좌에 전액 입금
+                ssafyApiClient.deposit(
+                        ssafyApiProperties.getPlatformAccountNo(),
+                        (long) order.getOrderAmount(),
+                        "DDABONG 주문" + order.getOrderId() + "입금(리뷰미동의)"
+                );
+
+                // 2. settlement 즉시 생성
+                Settlement settlement = Settlement.builder()
+                        .order(order)
+                        .totalRewardPool(0)
+                        .rewardPaid(0)
+                        .rewardRefunded(0)
+                        .build();
+                settlementRepository.save(settlement);
+            }
+
         } else {
             order.cancel();
         }
@@ -199,12 +237,18 @@ public class OrderServiceImpl implements OrderService {
 
         order.agreeReviewContract();
 
+        // 리뷰 계약 동의 시 빈 Review 생성
+        Review review = Review.builder()
+                .order(order)
+                .build();
+        reviewRepository.save(review);
+
         return OrderReviewAgreeResponse.builder()
                 .orderId(order.getOrderId())
                 .reviewContractAgreed(order.getReviewContractAgreed())
                 .rewardPool(order.getRewardPool())
                 .likeQuota((int) order.getLikeQuota())
-                .updatedAt(order.getUpdatedAt())  // ← Entity updatedAt 사용
+                .updatedAt(order.getUpdatedAt())
                 .build();
     }
 

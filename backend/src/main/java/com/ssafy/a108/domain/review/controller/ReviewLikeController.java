@@ -37,7 +37,7 @@ public class ReviewLikeController {
         );
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Like created.", response));
+                .body(ApiResponse.success("좋아요가 등록되었습니다.", response));
     }
 }
 
