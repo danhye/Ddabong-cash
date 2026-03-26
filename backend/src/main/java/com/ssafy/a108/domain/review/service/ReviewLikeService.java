@@ -40,195 +40,187 @@ import java.util.UUID;
 @Service
 public class ReviewLikeService {
 
-    private static final Duration LOCK_TTL = Duration.ofSeconds(10);
-    private static final String LOCK_PREFIX = "lock:review-like:";
+        private static final Duration LOCK_TTL = Duration.ofSeconds(10);
+        private static final String LOCK_PREFIX = "lock:review-like:";
 
-    private final ReviewRepository reviewRepository;
-    private final ReviewLikeRepository reviewLikeRepository;
-    private final OrderRepository orderRepository;
-    private final RewardTransactionRepository rewardTransactionRepository;
-    private final WalletRepository walletRepository;
-    private final WalletTransactionRepository walletTransactionRepository;
-    private final BlockchainTransactionRepository blockchainTransactionRepository;
-    private final IdempotencyKeyRepository idempotencyKeyRepository;
-    private final IdempotencyService idempotencyService;
-    private final BlockchainService blockchainService;
-    private final RedisService redisService;
+        private final ReviewRepository reviewRepository;
+        private final ReviewLikeRepository reviewLikeRepository;
+        private final OrderRepository orderRepository;
+        private final RewardTransactionRepository rewardTransactionRepository;
+        private final WalletRepository walletRepository;
+        private final WalletTransactionRepository walletTransactionRepository;
+        private final BlockchainTransactionRepository blockchainTransactionRepository;
+        private final IdempotencyKeyRepository idempotencyKeyRepository;
+        private final IdempotencyService idempotencyService;
+        private final BlockchainService blockchainService;
+        private final RedisService redisService;
 
-    public ReviewLikeService(ReviewRepository reviewRepository,
-                             ReviewLikeRepository reviewLikeRepository,
-                             OrderRepository orderRepository,
-                             RewardTransactionRepository rewardTransactionRepository,
-                             WalletRepository walletRepository,
-                             WalletTransactionRepository walletTransactionRepository,
-                             BlockchainTransactionRepository blockchainTransactionRepository,
-                             IdempotencyKeyRepository idempotencyKeyRepository,
-                             IdempotencyService idempotencyService,
-                             BlockchainService blockchainService,
-                             RedisService redisService) {
-        this.reviewRepository = reviewRepository;
-        this.reviewLikeRepository = reviewLikeRepository;
-        this.orderRepository = orderRepository;
-        this.rewardTransactionRepository = rewardTransactionRepository;
-        this.walletRepository = walletRepository;
-        this.walletTransactionRepository = walletTransactionRepository;
-        this.blockchainTransactionRepository = blockchainTransactionRepository;
-        this.idempotencyKeyRepository = idempotencyKeyRepository;
-        this.idempotencyService = idempotencyService;
-        this.blockchainService = blockchainService;
-        this.redisService = redisService;
-    }
-
-    @Transactional
-    public ReviewLikeResponse createReviewLike(Integer customerId, Integer reviewId,
-                                               Integer orderId, String idempotencyKey) {
-        idempotencyService.validateAndReserve(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
-        String lockKey = LOCK_PREFIX + orderId;
-        String lockValue = UUID.randomUUID().toString();
-        if (!redisService.acquireLock(lockKey, lockValue, LOCK_TTL)) {
-            idempotencyService.releaseReservation(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
-            throw new BusinessException(ErrorCode.DUPLICATE_REQUEST);
+        public ReviewLikeService(ReviewRepository reviewRepository,
+                        ReviewLikeRepository reviewLikeRepository,
+                        OrderRepository orderRepository,
+                        RewardTransactionRepository rewardTransactionRepository,
+                        WalletRepository walletRepository,
+                        WalletTransactionRepository walletTransactionRepository,
+                        BlockchainTransactionRepository blockchainTransactionRepository,
+                        IdempotencyKeyRepository idempotencyKeyRepository,
+                        IdempotencyService idempotencyService,
+                        BlockchainService blockchainService,
+                        RedisService redisService) {
+                this.reviewRepository = reviewRepository;
+                this.reviewLikeRepository = reviewLikeRepository;
+                this.orderRepository = orderRepository;
+                this.rewardTransactionRepository = rewardTransactionRepository;
+                this.walletRepository = walletRepository;
+                this.walletTransactionRepository = walletTransactionRepository;
+                this.blockchainTransactionRepository = blockchainTransactionRepository;
+                this.idempotencyKeyRepository = idempotencyKeyRepository;
+                this.idempotencyService = idempotencyService;
+                this.blockchainService = blockchainService;
+                this.redisService = redisService;
         }
-        try {
-            Review review = reviewRepository.findDetailByReviewId(reviewId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
-            if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
-                throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
-            }
 
-            Order reviewOrder = review.getOrder();
-            Integer reviewerId = reviewOrder.getCustomer().getCustomerId();
-            if (reviewerId.equals(customerId)) {
-                throw new BusinessException(ErrorCode.SELF_LIKE_NOT_ALLOWED);
-            }
+        @Transactional
+        public ReviewLikeResponse createReviewLike(Integer customerId, Integer reviewId,
+                        Integer orderId, String idempotencyKey) {
+                idempotencyService.validateAndReserve(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
+                String lockKey = LOCK_PREFIX + orderId;
+                String lockValue = UUID.randomUUID().toString();
+                if (!redisService.acquireLock(lockKey, lockValue, LOCK_TTL)) {
+                        idempotencyService.releaseReservation(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
+                        throw new BusinessException(ErrorCode.DUPLICATE_REQUEST);
+                }
+                try {
+                        Review review = reviewRepository.findDetailByReviewId(reviewId)
+                                        .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
+                        if (review.getReviewStatus() != ReviewStatus.ACTIVE) {
+                                throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+                        }
 
-            Order order = orderRepository.findByOrderIdAndCustomer_CustomerId(orderId, customerId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+                        Order reviewOrder = review.getOrder();
+                        Integer reviewerId = reviewOrder.getCustomer().getCustomerId();
+                        if (reviewerId.equals(customerId)) {
+                                throw new BusinessException(ErrorCode.SELF_LIKE_NOT_ALLOWED);
+                        }
 
-            Store reviewStore = reviewOrder.getStore();
-            if (!order.getStore().getStoreId().equals(reviewStore.getStoreId())) {
-                throw new BusinessException(ErrorCode.DIFFERENT_STORE);
-            }
+                        Order order = orderRepository.findByOrderIdAndCustomer_CustomerId(orderId, customerId)
+                                        .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
-            LocalDateTime deliveredAt = order.getDeliveredAt();
-            if (deliveredAt == null || deliveredAt.isBefore(LocalDateTime.now().minusDays(3))) {
-                throw new BusinessException(ErrorCode.LIKE_PERIOD_EXPIRED);
-            }
+                        Store reviewStore = reviewOrder.getStore();
+                        if (!order.getStore().getStoreId().equals(reviewStore.getStoreId())) {
+                                throw new BusinessException(ErrorCode.DIFFERENT_STORE);
+                        }
 
-            long usedLikeCount = reviewLikeRepository.countByOrder_OrderId(orderId);
-            if (usedLikeCount >= order.getLikeQuota()) {
-                throw new BusinessException(ErrorCode.LIKE_QUOTA_EXCEEDED);
-            }
+                        LocalDateTime deliveredAt = order.getDeliveredAt();
+                        if (deliveredAt == null || deliveredAt.isBefore(LocalDateTime.now().minusDays(3))) {
+                                throw new BusinessException(ErrorCode.LIKE_PERIOD_EXPIRED);
+                        }
 
-            if (reviewLikeRepository.existsByReview_ReviewIdAndCustomer_CustomerId(reviewId, customerId)) {
-                throw new BusinessException(ErrorCode.DUPLICATE_LIKE);
-            }
+                        long usedLikeCount = reviewLikeRepository.countByOrder_OrderId(orderId);
+                        if (usedLikeCount >= order.getLikeQuota()) {
+                                throw new BusinessException(ErrorCode.LIKE_QUOTA_EXCEEDED);
+                        }
 
-            Customer liker = order.getCustomer();
-            ReviewLike reviewLike = reviewLikeRepository.save(
-                    ReviewLike.builder()
-                            .review(review)
-                            .customer(liker)
-                            .order(order)
-                            .build()
-            );
+                        if (reviewLikeRepository.existsByReview_ReviewIdAndCustomer_CustomerId(reviewId, customerId)) {
+                                throw new BusinessException(ErrorCode.DUPLICATE_LIKE);
+                        }
 
-            int totalReward = reviewStore.getStoreRewardAmount();
-            int reviewerReward = totalReward * 80 / 100;
-            int likerReward = totalReward - reviewerReward;
+                        Customer liker = order.getCustomer();
+                        ReviewLike reviewLike = reviewLikeRepository.save(
+                                        ReviewLike.builder()
+                                                        .review(review)
+                                                        .customer(liker)
+                                                        .order(order)
+                                                        .build());
 
-            RewardTransaction reviewerTx = rewardTransactionRepository.save(
-                    RewardTransaction.builder()
-                            .reviewLike(reviewLike)
-                            .customer(reviewOrder.getCustomer())
-                            .review(review)
-                            .rewardType(RewardType.REVIEWER)
-                            .rewardAmount(reviewerReward)
-                            .build()
-            );
-            RewardTransaction likerTx = rewardTransactionRepository.save(
-                    RewardTransaction.builder()
-                            .reviewLike(reviewLike)
-                            .customer(liker)
-                            .review(review)
-                            .rewardType(RewardType.LIKER)
-                            .rewardAmount(likerReward)
-                            .build()
-            );
+                        int totalReward = reviewStore.getStoreRewardAmount();
+                        int reviewerReward = totalReward * 80 / 100;
+                        int likerReward = totalReward - reviewerReward;
 
-            Wallet reviewerWallet = walletRepository.findByUser_UserId(reviewerId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
-            Wallet likerWallet = walletRepository.findByUser_UserId(customerId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+                        RewardTransaction reviewerTx = rewardTransactionRepository.save(
+                                        RewardTransaction.builder()
+                                                        .reviewLike(reviewLike)
+                                                        .customer(reviewOrder.getCustomer())
+                                                        .review(review)
+                                                        .rewardType(RewardType.REVIEWER)
+                                                        .rewardAmount(reviewerReward)
+                                                        .build());
+                        RewardTransaction likerTx = rewardTransactionRepository.save(
+                                        RewardTransaction.builder()
+                                                        .reviewLike(reviewLike)
+                                                        .customer(liker)
+                                                        .review(review)
+                                                        .rewardType(RewardType.LIKER)
+                                                        .rewardAmount(likerReward)
+                                                        .build());
 
-            reviewerWallet.increaseBalance(reviewerReward);
-            likerWallet.increaseBalance(likerReward);
+                        Wallet reviewerWallet = walletRepository.findByUser_UserId(reviewerId)
+                                        .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+                        Wallet likerWallet = walletRepository.findByUser_UserId(customerId)
+                                        .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
 
-            walletTransactionRepository.save(
-                    WalletTransaction.builder()
-                            .walletTxType(WalletTxType.REWARD)
-                            .txDirection(TxDirection.IN)
-                            .txAmount(reviewerReward)
-                            .referenceId(reviewerTx.getRewardTransactionId())
-                            .wallet(reviewerWallet)
-                            .build()
-            );
-            walletTransactionRepository.save(
-                    WalletTransaction.builder()
-                            .walletTxType(WalletTxType.REWARD)
-                            .txDirection(TxDirection.IN)
-                            .txAmount(likerReward)
-                            .referenceId(likerTx.getRewardTransactionId())
-                            .wallet(likerWallet)
-                            .build()
-            );
+                        reviewerWallet.increaseBalance(reviewerReward);
+                        likerWallet.increaseBalance(likerReward);
 
-            String reviewerTxHash = blockchainService.transferRewardToken(
-                    reviewerWallet.getWalletAddress(), reviewerReward);
-            String likerTxHash = blockchainService.transferRewardToken(
-                    likerWallet.getWalletAddress(), likerReward);
+                        walletTransactionRepository.save(
+                                        WalletTransaction.builder()
+                                                        .walletTxType(WalletTxType.REWARD)
+                                                        .txDirection(TxDirection.IN)
+                                                        .txAmount(reviewerReward)
+                                                        .referenceId(reviewerTx.getRewardTransactionId())
+                                                        .wallet(reviewerWallet)
+                                                        .build());
+                        walletTransactionRepository.save(
+                                        WalletTransaction.builder()
+                                                        .walletTxType(WalletTxType.REWARD)
+                                                        .txDirection(TxDirection.IN)
+                                                        .txAmount(likerReward)
+                                                        .referenceId(likerTx.getRewardTransactionId())
+                                                        .wallet(likerWallet)
+                                                        .build());
 
-            blockchainTransactionRepository.save(
-                    BlockchainTransaction.builder()
-                            .txHash(reviewerTxHash)
-                            .contractAddress(blockchainService.getRewardTokenAddress())
-                            .txType(BlockchainTxType.REWARD_TRANSFER)
-                            .referenceId(reviewerTx.getRewardTransactionId())
-                            .build()
-            );
-            blockchainTransactionRepository.save(
-                    BlockchainTransaction.builder()
-                            .txHash(likerTxHash)
-                            .contractAddress(blockchainService.getRewardTokenAddress())
-                            .txType(BlockchainTxType.REWARD_TRANSFER)
-                            .referenceId(likerTx.getRewardTransactionId())
-                            .build()
-            );
+                        String reviewerTxHash = blockchainService.transferRewardToken(
+                                        reviewerWallet.getWalletAddress(), reviewerReward);
+                        String likerTxHash = blockchainService.transferRewardToken(
+                                        likerWallet.getWalletAddress(), likerReward);
 
-            idempotencyKeyRepository.save(
-                    IdempotencyKey.builder()
-                            .idempotencyKey(idempotencyKey)
-                            .requestType(IdempotencyRequestType.REWARD_PAY)
-                            .referenceId(reviewLike.getReviewLikeId())
-                            .build()
-            );
+                        blockchainTransactionRepository.save(
+                                        BlockchainTransaction.builder()
+                                                        .txHash(reviewerTxHash)
+                                                        .contractAddress(blockchainService.getRewardTokenAddress())
+                                                        .txType(BlockchainTxType.REWARD_TRANSFER)
+                                                        .referenceId(reviewerTx.getRewardTransactionId())
+                                                        .build());
+                        blockchainTransactionRepository.save(
+                                        BlockchainTransaction.builder()
+                                                        .txHash(likerTxHash)
+                                                        .contractAddress(blockchainService.getRewardTokenAddress())
+                                                        .txType(BlockchainTxType.REWARD_TRANSFER)
+                                                        .referenceId(likerTx.getRewardTransactionId())
+                                                        .build());
 
-            int remainLikeQuota = (int) (order.getLikeQuota() - (usedLikeCount + 1));
+                        idempotencyKeyRepository.save(
+                                        IdempotencyKey.builder()
+                                                        .idempotencyKey(idempotencyKey)
+                                                        .requestType(IdempotencyRequestType.REWARD_PAY)
+                                                        .referenceId(reviewLike.getReviewLikeId())
+                                                        .build());
 
-            return ReviewLikeResponse.builder()
-                    .reviewLikeId(reviewLike.getReviewLikeId())
-                    .reviewId(review.getReviewId())
-                    .orderId(order.getOrderId())
-                    .reviewerReward(reviewerReward)
-                    .likerReward(likerReward)
-                    .remainLikeQuota(remainLikeQuota)
-                    .createdAt(reviewLike.getCreatedAt())
-                    .build();
-        } catch (RuntimeException e) {
-            idempotencyService.releaseReservation(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
-            throw e;
-        } finally {
-            redisService.releaseLock(lockKey, lockValue);
+                        int remainLikeQuota = (int) (order.getLikeQuota() - (usedLikeCount + 1));
+
+                        return ReviewLikeResponse.builder()
+                                        .reviewLikeId(reviewLike.getReviewLikeId())
+                                        .reviewId(review.getReviewId())
+                                        .orderId(order.getOrderId())
+                                        .reviewerReward(reviewerReward)
+                                        .likerReward(likerReward)
+                                        .remainLikeQuota(remainLikeQuota)
+                                        .createdAt(reviewLike.getCreatedAt())
+                                        .build();
+                } catch (RuntimeException e) {
+                        idempotencyService.releaseReservation(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
+                        throw e;
+                } finally {
+                        redisService.releaseLock(lockKey, lockValue);
+                }
         }
-    }
 }
