@@ -13,6 +13,7 @@ public class StoreDetailResponse {
     private String storeDefaultAddress;
     private String storeDetailAddress;
     private String storeStatus;
+    private String storeCategory;
     private Integer storeRewardAmount;
     private String rewardDescription;
 }

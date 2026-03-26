@@ -55,6 +55,9 @@ public class Store extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private StoreAnalysisMode storeAnalysisMode;
 
+    @Column(name = "store_category", nullable = false, length = 20)
+    private String storeCategory;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_id", nullable = false)
     private Business business;
@@ -63,6 +66,7 @@ public class Store extends BaseEntity {
     public Store(String storeName, String storeImage,
                  String storeTel1, String storeTel2, String storeTel3,
                  String storeDefaultAddress, String storeDetailAddress,
+                 String storeCategory,
                  Integer storeRewardAmount, StoreAnalysisMode storeAnalysisMode,
                  Business business) {
         this.storeName = storeName;
@@ -72,6 +76,7 @@ public class Store extends BaseEntity {
         this.storeTel3 = storeTel3;
         this.storeDefaultAddress = storeDefaultAddress;
         this.storeDetailAddress = storeDetailAddress;
+        this.storeCategory = storeCategory;
         this.storeRewardAmount = storeRewardAmount;
         this.storeAnalysisMode = storeAnalysisMode;
         this.storeStatus = StoreStatus.OPEN;

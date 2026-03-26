@@ -21,6 +21,8 @@ public class StoreListResponse {
         private String storeImage;
         private String storeDefaultAddress;
         private String storeStatus;
+        private String storeCategory;
         private Integer storeRewardAmount;
+        private String rewardDescription;
     }
 }

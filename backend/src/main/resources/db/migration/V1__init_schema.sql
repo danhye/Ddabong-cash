@@ -142,6 +142,7 @@ CREATE TABLE stores (
                         store_detail_address    VARCHAR(255),
                         store_status            VARCHAR(20)     NOT NULL    DEFAULT 'OPEN',
                         store_operate           VARCHAR(20)     NOT NULL    DEFAULT 'ACTIVE',
+                        store_category          VARCHAR(20)     NOT NULL,
                         store_reward_amount     INTEGER         NOT NULL,
                         store_analysis_mode     VARCHAR(20)     NOT NULL,
                         created_at              TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
@@ -149,7 +150,9 @@ CREATE TABLE stores (
                         business_id             INTEGER         NOT NULL,
                         CONSTRAINT PK_STORES PRIMARY KEY (store_id),
                         CONSTRAINT FK_BUSINESS_TO_STORES
-                            FOREIGN KEY (business_id) REFERENCES business (business_id)
+                            FOREIGN KEY (business_id) REFERENCES business (business_id),
+                        CONSTRAINT CHK_STORE_CATEGORY
+                            CHECK (store_category IN ('치킨', '피자', '한식', '카페', '디저트', '1인분'))
 );
 
 COMMENT ON COLUMN stores.store_name             IS '상호명';
@@ -161,7 +164,8 @@ COMMENT ON COLUMN stores.store_default_address  IS '가게 기본주소';
 COMMENT ON COLUMN stores.store_detail_address   IS '가게 상세주소';
 COMMENT ON COLUMN stores.store_status           IS '가게현재상태 (OPEN, CLOSED)';
 COMMENT ON COLUMN stores.store_operate          IS '가게폐업여부 (ACTIVE, INACTIVE)';
-COMMENT ON COLUMN stores.store_reward_amount    IS '주문금액 1만원당 적용되는 보상토큰량';
+COMMENT ON COLUMN stores.store_category         IS '가게 카테고리 (치킨, 피자, 한식, 카페, 디저트, 1인분)';
+COMMENT ON COLUMN stores.store_reward_amount    IS '주문금액  1만원당 적용되는 보상토큰량';
 COMMENT ON COLUMN stores.store_analysis_mode    IS '현재 기본 설정값 (LIGHT, CLUSTERING)';
 COMMENT ON COLUMN stores.created_at             IS '생성시각';
 COMMENT ON COLUMN stores.updated_at             IS '수정시각';

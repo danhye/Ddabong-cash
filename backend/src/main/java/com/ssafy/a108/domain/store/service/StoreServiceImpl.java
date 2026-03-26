@@ -45,6 +45,7 @@ public class StoreServiceImpl implements StoreService {
                         .storeImage(store.getStoreImage())
                         .storeDefaultAddress(store.getStoreDefaultAddress())
                         .storeStatus(store.getStoreStatus().name()) // ← OPEN/CLOSED
+                        .storeCategory(store.getStoreCategory())
                         .storeRewardAmount(store.getStoreRewardAmount())
                         .build())
                 .collect(Collectors.toList());
@@ -81,6 +82,7 @@ public class StoreServiceImpl implements StoreService {
                 .storeDefaultAddress(store.getStoreDefaultAddress())
                 .storeDetailAddress(store.getStoreDetailAddress())
                 .storeStatus(store.getStoreStatus().name()) // ← OPEN/CLOSED
+                .storeCategory(store.getStoreCategory())
                 .storeRewardAmount(store.getStoreRewardAmount())
                 .rewardDescription(rewardDesc)
                 .build();
