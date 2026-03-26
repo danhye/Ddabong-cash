@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import report, review_analysis
+from app.api.v1 import health, report, review_analysis
 
 
 router = APIRouter(prefix="/api")

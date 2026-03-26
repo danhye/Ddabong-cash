@@ -1,12 +1,20 @@
+from __future__ import annotations
+
 import json
 from collections import Counter
 
 
 class LightResponseNormalizer:
-    # 고정 카테고리 정의
-    FIXED_CATEGORIES = ["taste", "portion", "hygiene", "service", "delivery"]
+    """LLM 배치 응답 정규화기.
 
-    # JSON 응답 파싱 메서드
+    고정 태그 허용 목록(allowed_keyword_tags, allowed_theme_tags) 필터링 없음.
+    LLM이 자유롭게 추출한 keywords·themes를 그대로 수용한다.
+    intensity(weak/moderate/strong) → 카테고리 score 가중치 적용.
+    """
+
+    FIXED_CATEGORIES = ["taste", "portion", "hygiene", "service", "delivery"]
+    INTENSITY_WEIGHTS = {"weak": 0.4, "moderate": 0.7, "strong": 1.0}
+
     def parse_json_content(self, content: str) -> dict:
         stripped = content.strip()
         if stripped.startswith("```"):
@@ -19,14 +27,11 @@ class LightResponseNormalizer:
             stripped = stripped[start : end + 1]
         return json.loads(stripped)
 
-    # LLM 배치 결과 정규화 메서드
     def normalize_batch_result(
         self,
         *,
         review_hints: list[dict],
         parsed: dict,
-        allowed_keyword_tags: list[str],
-        allowed_theme_tags: list[str],
     ) -> dict:
         hint_by_id = {item["review_id"]: item for item in review_hints}
         normalized_reviews: list[dict] = []
@@ -36,28 +41,23 @@ class LightResponseNormalizer:
             if review_id not in hint_by_id:
                 continue
             hint = hint_by_id[review_id]
+
+            sentiment_score = round(
+                max(min(float(item.get("sentimentScore", 0.0)), 1.0), -1.0), 3
+            )
+            categories = self._build_category_stats(item.get("categories", []))
+            keywords = self._extract_free_form_tags(item.get("keywords", []))
+            themes = self._extract_free_form_tags(item.get("themes", []))
+
             normalized_reviews.append(
                 {
                     "review_id": review_id,
                     "user_id": hint["user_id"],
                     "content": hint["content"],
-                    "sentiment_score": round(
-                        max(min(float(item.get("sentimentScore", hint["hint_sentiment"])), 1.0), -1.0),
-                        3,
-                    ),
-                    "categories": self.build_category_stats(
-                        item.get("categories", []),
-                        hint["category_hints"],
-                    ),
-                    "positive_keywords": self.count_fixed_tags(
-                        item.get("keywordTags", []),
-                        allowed_keyword_tags,
-                    ),
-                    "theme_tags": self.count_fixed_tags(
-                        item.get("themeTags", []),
-                        allowed_theme_tags,
-                    ),
-                    "tag_hints": hint["tag_hints"],
+                    "sentiment_score": sentiment_score,
+                    "categories": categories,
+                    "positive_keywords": keywords,
+                    "theme_tags": themes,
                     "analysis_source": "llm",
                 }
             )
@@ -68,8 +68,7 @@ class LightResponseNormalizer:
             "consumer_summary": parsed.get("consumerSummary", "").strip(),
         }
 
-    # 카테고리 결과 정규화 메서드
-    def build_category_stats(self, light_categories: list[dict], hints: dict) -> dict:
+    def _build_category_stats(self, llm_categories: list[dict]) -> dict:
         stats = {
             category: {
                 "positive_count": 0,
@@ -80,31 +79,28 @@ class LightResponseNormalizer:
             for category in self.FIXED_CATEGORIES
         }
 
-        for item in light_categories:
-            category = item.get("category")
+        for item in llm_categories:
+            name = item.get("name") or item.get("category")
             polarity = item.get("polarity", "neutral")
-            if category not in stats:
-                continue
-            stats[category]["mentioned"] = True
-            if polarity == "positive":
-                stats[category]["positive_count"] += 1
-                stats[category]["score"] = 1.0
-            elif polarity == "negative":
-                stats[category]["negative_count"] += 1
-                stats[category]["score"] = -1.0
+            intensity = item.get("intensity", "moderate")
+            weight = self.INTENSITY_WEIGHTS.get(intensity, 0.7)
 
-        for category in self.FIXED_CATEGORIES:
-            if not stats[category]["mentioned"] and hints[category]["mentioned"]:
-                stats[category] = {
-                    "positive_count": int(hints[category]["positive_count"]),
-                    "negative_count": int(hints[category]["negative_count"]),
-                    "score": float(hints[category]["score"]),
-                    "mentioned": bool(hints[category]["mentioned"]),
-                }
+            if name not in stats:
+                continue
+
+            stats[name]["mentioned"] = True
+            if polarity == "positive":
+                stats[name]["positive_count"] += 1
+                stats[name]["score"] = round(weight, 3)
+            elif polarity == "negative":
+                stats[name]["negative_count"] += 1
+                stats[name]["score"] = round(-weight, 3)
 
         return stats
 
-    # 고정 태그 카운트 메서드
-    def count_fixed_tags(self, tags: list[str], allowed_tags: list[str]) -> dict[str, int]:
-        counter = Counter(tag for tag in tags if tag in allowed_tags)
+    def _extract_free_form_tags(self, tags: list) -> dict[str, int]:
+        counter: Counter = Counter()
+        for tag in tags:
+            if isinstance(tag, str) and tag.strip():
+                counter[tag.strip()] += 1
         return dict(counter)
