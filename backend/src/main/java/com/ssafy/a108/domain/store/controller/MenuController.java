@@ -1,2 +1,48 @@
 package com.ssafy.a108.domain.store.controller;
-public class MenuController {}
+
+import com.ssafy.a108.domain.store.dto.request.MenuCreateRequest;
+import com.ssafy.a108.domain.store.dto.response.MenuResponse;
+import com.ssafy.a108.domain.store.service.MenuService;
+import com.ssafy.a108.global.common.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@Tag(name = "메뉴 관리", description = "점주 메뉴 관리 API")
+@RestController
+@RequestMapping("/api/businesses/me/stores/{storeId}/menus")
+@RequiredArgsConstructor
+public class MenuController {
+
+    private final MenuService menuService;
+
+    @Operation(summary = "메뉴 등록", description = "점주가 특정 가게에 메뉴를 등록합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "메뉴 등록 성공",
+                    content = @Content(schema = @Schema(implementation = MenuResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "유효성 검사 실패"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "해당 가게에 대한 권한 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 가게")
+    })
+    @PostMapping
+    public ResponseEntity<ApiResponse<MenuResponse>> createMenu(
+            HttpServletRequest request,
+            @Parameter(description = "가게 ID", required = true) @PathVariable Integer storeId,
+            @Valid @RequestBody MenuCreateRequest menuCreateRequest) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        MenuResponse response = menuService.createMenu(userId, storeId, menuCreateRequest);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success("메뉴가 등록되었습니다.", response));
+    }
+}
