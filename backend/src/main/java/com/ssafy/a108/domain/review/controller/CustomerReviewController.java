@@ -31,7 +31,7 @@ public class CustomerReviewController {
         ReviewListResponse response = reviewService.getMyReviews(customerId, page, size);
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(ApiResponse.success("Review list fetched.", response));
+                .body(ApiResponse.success("내 리뷰 목록 조회에 성공했습니다.", response));
     }
 
     @GetMapping("/likes")
@@ -43,6 +43,6 @@ public class CustomerReviewController {
         ReviewLikeHistoryResponse response = reviewService.getMyLikedReviews(customerId, page, size);
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(ApiResponse.success("Liked reviews fetched.", response));
+                .body(ApiResponse.success("좋아요한 리뷰 목록 조회에 성공했습니다.", response));
     }
 }

@@ -35,7 +35,7 @@ public class ReviewController {
         ReviewResponse response = reviewService.createReview(customerId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Review created.", response));
+                .body(ApiResponse.success("리뷰가 작성되었습니다.", response));
     }
 
     @GetMapping("/{reviewId}")
@@ -44,7 +44,7 @@ public class ReviewController {
     ) {
         Integer customerId = SecurityUtils.getCurrentUserId();
         ReviewDetailResponse response = reviewService.getReviewDetail(customerId, reviewId);
-        return ResponseEntity.ok(ApiResponse.success("Review fetched.", response));
+        return ResponseEntity.ok(ApiResponse.success("리뷰 상세 조회에 성공했습니다.", response));
     }
 
     @GetMapping("/{reviewId}/likes")
@@ -53,6 +53,6 @@ public class ReviewController {
     ) {
         Integer customerId = SecurityUtils.getCurrentUserId();
         ReviewLikeStatusResponse response = reviewService.getReviewLikeStatus(customerId, reviewId);
-        return ResponseEntity.ok(ApiResponse.success("Like status fetched.", response));
+        return ResponseEntity.ok(ApiResponse.success("리뷰 좋아요 상태 조회에 성공했습니다.", response));
     }
 }
