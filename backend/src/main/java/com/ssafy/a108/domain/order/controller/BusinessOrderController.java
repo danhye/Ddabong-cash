@@ -1,7 +1,9 @@
 package com.ssafy.a108.domain.order.controller;
 
+import com.ssafy.a108.domain.order.dto.request.CancelOrderRequest;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
+import com.ssafy.a108.domain.order.dto.response.CancelOrderResponse;
 import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.service.BusinessOrderService;
 import com.ssafy.a108.global.auth.SecurityUtils;
@@ -57,5 +59,20 @@ public class BusinessOrderController {
         Integer businessId = SecurityUtils.getCurrentUserId();
         DeliverOrderResponse response = businessOrderService.deliverOrder(businessId, orderId);
         return ResponseEntity.ok(ApiResponse.success("배달이 완료되었습니다.", response));
+    }
+
+    @Operation(
+            summary = "주문 취소",
+            description = "주문 상태를 CREATED → CANCELLED로 변경합니다. DELIVERED 상태에서는 취소할 수 없습니다."
+    )
+    @PatchMapping("/orders/{orderId}/cancel")
+    public ResponseEntity<ApiResponse<CancelOrderResponse>> cancelOrder(
+            @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId,
+            @RequestBody(required = false) CancelOrderRequest request
+    ) {
+        Integer businessId = SecurityUtils.getCurrentUserId();
+        CancelOrderResponse response = businessOrderService.cancelOrder(
+                businessId, orderId, request != null ? request : new CancelOrderRequest());
+        return ResponseEntity.ok(ApiResponse.success("주문이 취소되었습니다.", response));
     }
 }

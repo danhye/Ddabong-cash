@@ -1,7 +1,9 @@
 package com.ssafy.a108.domain.order.service;
 
+import com.ssafy.a108.domain.order.dto.request.CancelOrderRequest;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
+import com.ssafy.a108.domain.order.dto.response.CancelOrderResponse;
 import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.entity.Order;
 import com.ssafy.a108.domain.order.entity.OrderItem;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -202,6 +205,34 @@ public class BusinessOrderService {
                         .rewardRefunded(settlement.getRewardRefunded())
                         .settledAt(settlement.getSettledAt())
                         .build())
+                .build();
+    }
+
+    @Transactional
+    public CancelOrderResponse cancelOrder(Integer businessId, Integer orderId, CancelOrderRequest request) {
+        Order order = orderRepository.findByOrderIdWithDetails(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 본인 가게의 주문인지 검증
+        if (!order.getStore().getBusiness().getBusinessId().equals(businessId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // CREATED 상태인지 검증 (400)
+        if (order.getOrderStatus() != OrderStatus.CREATED) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "취소할 수 없는 주문 상태입니다. 현재 상태: " + order.getOrderStatus().name());
+        }
+
+        // 주문 상태 변경: CREATED → CANCELLED
+        order.cancel();
+        // @LastModifiedDate는 flush 시점에 갱신되므로 현재 시각으로 응답
+        LocalDateTime cancelledAt = LocalDateTime.now();
+
+        return CancelOrderResponse.builder()
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus().name())
+                .updatedAt(cancelledAt)
                 .build();
     }
 }
