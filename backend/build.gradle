@@ -52,11 +52,14 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-database-postgresql'
 
-	// Jackson Java 8 ?�짜/?�간 모듈
+	// Jackson Java 8 ?�짜/?�간 모듈
 	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
-	// .env ?�일 로드
+	// .env ?�일 로드
 	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+
+	// SpringDoc OpenAPI (Swagger UI)
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
 
 	// Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'

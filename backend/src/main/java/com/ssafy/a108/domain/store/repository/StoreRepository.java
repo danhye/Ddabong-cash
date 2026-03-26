@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.ssafy.a108.domain.store.entity.StoreOperate;
-import com.ssafy.a108.domain.store.entity.StoreStatus;
+import java.util.Optional;
 
 import java.util.Optional;
 
