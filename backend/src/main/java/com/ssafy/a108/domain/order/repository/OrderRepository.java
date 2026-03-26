@@ -28,5 +28,14 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             @Param("storeId") Integer storeId,
             @Param("status") OrderStatus status,
             Pageable pageable);
+
+    @Query("""
+            select o from Order o
+            join fetch o.store s
+            join fetch s.business b
+            join fetch o.customer c
+            where o.orderId = :orderId
+            """)
+    Optional<Order> findByOrderIdWithDetails(@Param("orderId") Integer orderId);
 }
 
