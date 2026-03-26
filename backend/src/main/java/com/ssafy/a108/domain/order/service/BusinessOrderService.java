@@ -2,6 +2,7 @@ package com.ssafy.a108.domain.order.service;
 
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
+import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.entity.Order;
 import com.ssafy.a108.domain.order.entity.OrderItem;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
@@ -152,6 +153,55 @@ public class BusinessOrderService {
                 .orderItems(itemInfos)
                 .createdAt(order.getCreatedAt())
                 .deliveredAt(order.getDeliveredAt())
+                .build();
+    }
+
+    @Transactional
+    public DeliverOrderResponse deliverOrder(Integer businessId, Integer orderId) {
+        Order order = orderRepository.findByOrderIdWithDetails(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        // 본인 가게의 주문인지 검증
+        if (!order.getStore().getBusiness().getBusinessId().equals(businessId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        // CREATED 상태인지 검증 (400)
+        if (order.getOrderStatus() != OrderStatus.CREATED) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "배달 완료 처리할 수 없는 주문 상태입니다. 현재 상태: " + order.getOrderStatus().name());
+        }
+
+        // 이미 settlement가 존재하는지 검증 (409 — 중복 요청 방지)
+        if (settlementRepository.findByOrder_OrderId(orderId).isPresent()) {
+            throw new BusinessException(ErrorCode.DUPLICATE_REQUEST, "이미 완료 처리된 주문입니다.");
+        }
+
+        // 주문 상태 변경: CREATED → DELIVERED, delivered_at 기록
+        order.deliver();
+
+        // settlement 생성
+        Settlement settlement = Settlement.builder()
+                .order(order)
+                .totalRewardPool(order.getRewardPool())
+                .rewardPaid(0)
+                .rewardRefunded(0)
+                .build();
+        settlementRepository.save(settlement);
+
+        return DeliverOrderResponse.builder()
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus().name())
+                .deliveredAt(order.getDeliveredAt())
+                .reviewContractAgreed(order.getReviewContractAgreed())
+                .likeQuota((int) order.getLikeQuota())
+                .settlement(DeliverOrderResponse.SettlementInfo.builder()
+                        .settlementsId(settlement.getSettlementsId())
+                        .totalRewardPool(settlement.getTotalRewardPool())
+                        .rewardPaid(settlement.getRewardPaid())
+                        .rewardRefunded(settlement.getRewardRefunded())
+                        .settledAt(settlement.getSettledAt())
+                        .build())
                 .build();
     }
 }

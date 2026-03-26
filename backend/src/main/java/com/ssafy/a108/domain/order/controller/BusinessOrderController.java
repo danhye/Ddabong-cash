@@ -2,6 +2,7 @@ package com.ssafy.a108.domain.order.controller;
 
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
+import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.service.BusinessOrderService;
 import com.ssafy.a108.global.auth.SecurityUtils;
 import com.ssafy.a108.global.common.response.ApiResponse;
@@ -42,5 +43,19 @@ public class BusinessOrderController {
         Integer businessId = SecurityUtils.getCurrentUserId();
         BusinessOrderDetailResponse response = businessOrderService.getOrderDetail(businessId, orderId);
         return ResponseEntity.ok(ApiResponse.success("주문 상세 조회 성공", response));
+    }
+
+    @Operation(
+            summary = "배달 완료 처리",
+            description = "주문 상태를 CREATED → DELIVERED로 변경하고 정산 레코드를 생성합니다. " +
+                    "이후 고객이 review_contract_agreed=true이고 like_quota>0이면 따봉 권한이 활성화됩니다."
+    )
+    @PatchMapping("/orders/{orderId}/deliver")
+    public ResponseEntity<ApiResponse<DeliverOrderResponse>> deliverOrder(
+            @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId
+    ) {
+        Integer businessId = SecurityUtils.getCurrentUserId();
+        DeliverOrderResponse response = businessOrderService.deliverOrder(businessId, orderId);
+        return ResponseEntity.ok(ApiResponse.success("배달이 완료되었습니다.", response));
     }
 }
