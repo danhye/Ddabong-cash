@@ -22,6 +22,8 @@ import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import com.ssafy.a108.infra.redis.RedisRepository;
 import lombok.RequiredArgsConstructor;
+import org.web3j.crypto.ECKeyPair;
+import org.web3j.crypto.Keys;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,20 +41,20 @@ public class CustomerServiceImpl implements CustomerService{
 
     private static final String ROLE_CUSTOMER = "CUSTOMER";
 
-    /* 소비자 회원가입 */
+    /* ?뚮퉬???뚯썝媛??*/
     @Transactional
     public CustomerRegisterResponse register(CustomerRegisterRequest request) {
 
-        // 1. 이메일 중복 확인
+        // 1. ?대찓??以묐났 ?뺤씤
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
-        // 2. 비밀번호 BCrypt 암호화
+        // 2. 鍮꾨?踰덊샇 BCrypt ?뷀샇??
         String passwordHash = BCrypt.withDefaults()
                 .hashToString(12, request.getPassword().toCharArray());
 
-        // 3. User 저장
+        // 3. User ???
         User user = User.builder()
                 .email(request.getEmail())
                 .name(request.getName())
@@ -60,7 +62,7 @@ public class CustomerServiceImpl implements CustomerService{
                 .build();
         userRepository.save(user);
 
-        // 4. Customer 저장
+        // 4. Customer ???
         Customer customer = Customer.builder()
                 .user(user)
                 .nickname(request.getNickname())
@@ -72,10 +74,10 @@ public class CustomerServiceImpl implements CustomerService{
                 .build();
         customerRepository.save(customer);
 
-        // 5. Wallet 생성 (임시 주소 - 추후 블록체인 연동 시 교체)
+        // 5. Wallet ?앹꽦 (?꾩떆 二쇱냼 - 異뷀썑 釉붾줉泥댁씤 ?곕룞 ??援먯껜)
         Wallet wallet = Wallet.builder()
                 .walletType(WalletType.CUSTOMER)
-                .walletAddress("0x" + user.getUserId())
+                .walletAddress(generateWalletAddress())
                 .user(user)
                 .build();
         walletRepository.save(wallet);
@@ -83,20 +85,20 @@ public class CustomerServiceImpl implements CustomerService{
         return new CustomerRegisterResponse(user, customer, wallet);
     }
 
-    /* 소비자 로그인 */
+    /* ?뚮퉬??濡쒓렇??*/
     @Transactional
     public CustomerLoginResponse login(LoginRequest request) {
 
-        // 1. 이메일로 사용자 조회
+        // 1. ?대찓?쇰줈 ?ъ슜??議고쉶
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
 
-        // 2. 탈퇴 계정 확인
+        // 2. ?덊눜 怨꾩젙 ?뺤씤
         if(user.getUserStatus() == UserStatus.INACTIVE) {
             throw new BusinessException(ErrorCode.INACTIVE_ACCOUNT);
         }
 
-        // 3. 비밀번호 검증
+        // 3. 鍮꾨?踰덊샇 寃利?
         BCrypt.Result result = BCrypt.verifyer()
                 .verify(request.getPassword().toCharArray(),
                         user.getPasswordHash());
@@ -104,17 +106,17 @@ public class CustomerServiceImpl implements CustomerService{
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        // 4. 마지막 로그인 시간 업데이트
+        // 4. 留덉?留?濡쒓렇???쒓컙 ?낅뜲?댄듃
         user.updateLastLoginAt();
 
-        // 5. JWT 발급
+        // 5. JWT 諛쒓툒
         String accessToken = jwtProvider.generateAccessToken(
                 user.getUserId(), ROLE_CUSTOMER);
         String refreshToken = jwtProvider.generateRefreshToken(
                 user.getUserId()
         );
 
-        // 6. Refresh Token Redis 저장
+        // 6. Refresh Token Redis ???
         long refreshTtlSeconds = jwtProperties.getRefreshTokenExpiration() / 1000;
         redisRepository.save(
             "refresh:" + user.getUserId(),
@@ -122,14 +124,14 @@ public class CustomerServiceImpl implements CustomerService{
                 refreshTtlSeconds
         );
 
-        // role Redis 저장
+        // role Redis ???
         redisRepository.save(
                 "role:" + user.getUserId(),
                 ROLE_CUSTOMER,
                 refreshTtlSeconds
         );
 
-        // 7. Customer 닉네임 조회
+        // 7. Customer ?됰꽕??議고쉶
         Customer customer = customerRepository
                 .findById(user.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
@@ -142,14 +144,14 @@ public class CustomerServiceImpl implements CustomerService{
                 .build();
     }
 
-    /* 소비자 로그아웃 */
+    /* ?뚮퉬??濡쒓렇?꾩썐 */
     @Transactional
     public void logout(String accessToken) {
 
-        // 1. AccessToken에서 userId 추출
+        // 1. AccessToken?먯꽌 userId 異붿텧
         Integer userId = jwtProvider.getUserId(accessToken);
 
-        // 2. AccessToken 블랙리스트 등록 (남은 만료시간 동안 유지)
+        // 2. AccessToken 釉붾옓由ъ뒪???깅줉 (?⑥? 留뚮즺?쒓컙 ?숈븞 ?좎?)
         long accessTtlSeconds = jwtProperties.getAccessTokenExpiration() / 1000;
         redisRepository.save(
                 "blacklist:" + accessToken,
@@ -157,14 +159,14 @@ public class CustomerServiceImpl implements CustomerService{
                 accessTtlSeconds
         );
 
-        // 3. RefreshToken 삭제
+        // 3. RefreshToken ??젣
         redisRepository.delete("refresh:" + userId);
 
-        // 4. Role 삭제
+        // 4. Role ??젣
         redisRepository.delete("role:" + userId);
     }
 
-    /* 소비자 정보 조회 */
+    /* ?뚮퉬???뺣낫 議고쉶 */
     @Transactional(readOnly = true)
     public CustomerProfileResponse getProfile(Integer userId) {
 
@@ -177,11 +179,11 @@ public class CustomerServiceImpl implements CustomerService{
         return new CustomerProfileResponse(user, customer);
     }
 
-    /* 소비자 정보 수정 */
+    /* ?뚮퉬???뺣낫 ?섏젙 */
     @Transactional
     public CustomerUpdateResponse updateProfile(Integer userId, CustomerUpdateRequest request) {
 
-        // 모든 필드가 비어있으면 400 오류
+        // 紐⑤뱺 ?꾨뱶媛 鍮꾩뼱?덉쑝硫?400 ?ㅻ쪟
         if(request.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
@@ -204,7 +206,7 @@ public class CustomerServiceImpl implements CustomerService{
         return new CustomerUpdateResponse(user, customer);
     }
 
-    /* 소비자 회원 탈퇴 */
+    /* ?뚮퉬???뚯썝 ?덊눜 */
     @Transactional
     public void deactivate(Integer userId, String accessToken) {
 
@@ -215,10 +217,10 @@ public class CustomerServiceImpl implements CustomerService{
             throw new BusinessException(ErrorCode.ALREADY_INACTIVE);
         }
 
-        // 소프트 딜리트
+        // ?뚰봽???쒕━??
         user.deactivate();
 
-        // AccessToken 블랙리스트 등록
+        // AccessToken 釉붾옓由ъ뒪???깅줉
         long accessTtlSeconds = jwtProperties.getAccessTokenExpiration() / 1000;
         redisRepository.save(
                 "blacklist:" + accessToken,
@@ -226,9 +228,20 @@ public class CustomerServiceImpl implements CustomerService{
                 accessTtlSeconds
         );
 
-        // RefreshToken / Role 삭제
+        // RefreshToken / Role ??젣
         redisRepository.delete("refresh:" + userId);
         redisRepository.delete("role:" + userId);
     }
 
+
+    private String generateWalletAddress() {
+        try {
+            ECKeyPair keyPair = Keys.createEcKeyPair();
+            return "0x" + Keys.getAddress(keyPair);
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+    }
+
 }
+

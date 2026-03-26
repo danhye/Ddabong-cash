@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$BaseUrl = "http://localhost:8080",
     [string]$RpcUrl = "",
     [string]$TokenAddress = "",
@@ -6,11 +6,10 @@ param(
     [string]$DbContainer = "db",
     [string]$DbUser = "postgres",
     [string]$DbName = "a108",
-    [string]$JwtSecret = "",
     [string]$Password = "password1234!",
+    [int]$WaitSeconds = 20,
     [string]$ReviewerWalletAddress = "",
-    [string]$LikerWalletAddress = "",
-    [int]$WaitSeconds = 90
+    [string]$LikerWalletAddress = ""
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -24,11 +23,29 @@ if ([string]::IsNullOrWhiteSpace($RpcUrl)) {
     exit 1
 }
 
-Write-Host "0) Check store exists (storeId=$StoreId)"
-$storeCheck = docker exec -i $DbContainer psql -U $DbUser -d $DbName -t -A -q -c "SELECT store_id FROM stores WHERE store_id = $StoreId;"
-if ([string]::IsNullOrWhiteSpace($storeCheck)) {
-    Write-Error "StoreId $StoreId not found. Create a store first or pass an existing storeId."
-    exit 1
+function Invoke-Api([string]$Method, [string]$Url, [hashtable]$Headers, $Body) {
+    try {
+        if ($null -ne $Body) {
+            return Invoke-RestMethod -Method $Method -Uri $Url -Headers $Headers -Body $Body
+        }
+        return Invoke-RestMethod -Method $Method -Uri $Url -Headers $Headers
+    } catch {
+        if ($_.Exception.Response) {
+            $resp = $_.Exception.Response
+            Write-Host ("Status: {0} {1}" -f $resp.StatusCode.value__, $resp.StatusDescription)
+            if ($resp.GetResponseStream()) {
+                $body = (New-Object System.IO.StreamReader($resp.GetResponseStream())).ReadToEnd()
+                if (-not [string]::IsNullOrWhiteSpace($body)) {
+                    Write-Host $body
+                } else {
+                    Write-Host "[no body]"
+                }
+            } else {
+                Write-Host "[no body]"
+            }
+        }
+        throw
+    }
 }
 
 function New-CustomerSignupBody([string]$email, [string]$name, [string]$nickname, [string]$password) {
@@ -45,52 +62,53 @@ function New-CustomerSignupBody([string]$email, [string]$name, [string]$nickname
     } | ConvertTo-Json
 }
 
+Write-Host "0) Check store exists (storeId=$StoreId)"
+$storeCheck = docker exec -i $DbContainer psql -U $DbUser -d $DbName -t -A -q -c "SELECT store_id FROM stores WHERE store_id = $StoreId;"
+if ([string]::IsNullOrWhiteSpace($storeCheck)) {
+    Write-Error "StoreId $StoreId not found. Create a store first or pass an existing storeId."
+    exit 1
+}
+
 $suffix1 = (Get-Random -Maximum 999999).ToString("D6")
 $suffix2 = (Get-Random -Maximum 999999).ToString("D6")
 
 Write-Host "`n1) Sign up reviewer customer"
 $reviewerBody = New-CustomerSignupBody "reviewer$suffix1@test.com" "reviewer$suffix1" "reviewer$suffix1" $Password
-$reviewerResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/auth/signup" `
-    -Headers @{ "Content-Type" = "application/json" } `
-    -Body $reviewerBody
+$reviewerResp = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/auth/signup" -Headers @{ "Content-Type" = "application/json" } -Body $reviewerBody
 $reviewerResp | ConvertTo-Json -Depth 10
 $reviewerId = $reviewerResp.data.customerId
+$reviewerEmail = $reviewerResp.data.email
 $reviewerWallet = $reviewerResp.data.walletAddress
 
 Write-Host "`n2) Sign up liker customer"
 $likerBody = New-CustomerSignupBody "liker$suffix2@test.com" "liker$suffix2" "liker$suffix2" $Password
-$likerResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/auth/signup" `
-    -Headers @{ "Content-Type" = "application/json" } `
-    -Body $likerBody
+$likerResp = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/auth/signup" -Headers @{ "Content-Type" = "application/json" } -Body $likerBody
 $likerResp | ConvertTo-Json -Depth 10
 $likerId = $likerResp.data.customerId
+$likerEmail = $likerResp.data.email
 $likerWallet = $likerResp.data.walletAddress
 
 Write-Host "`n3) Login reviewer/liker to get JWT"
-$reviewerLoginBody = @{ email = $reviewerResp.data.email; password = $Password } | ConvertTo-Json
-$reviewerLoginResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/auth/login" `
-    -Headers @{ "Content-Type" = "application/json" } `
-    -Body $reviewerLoginBody
+$reviewerLoginBody = @{ email = $reviewerEmail; password = $Password } | ConvertTo-Json
+$reviewerLoginResp = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/auth/login" -Headers @{ "Content-Type" = "application/json" } -Body $reviewerLoginBody
 $reviewerLoginResp | ConvertTo-Json -Depth 5
 $reviewerToken = $reviewerLoginResp.data.accessToken
 
-$likerLoginBody = @{ email = $likerResp.data.email; password = $Password } | ConvertTo-Json
-$likerLoginResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/auth/login" `
-    -Headers @{ "Content-Type" = "application/json" } `
-    -Body $likerLoginBody
+$likerLoginBody = @{ email = $likerEmail; password = $Password } | ConvertTo-Json
+$likerLoginResp = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/auth/login" -Headers @{ "Content-Type" = "application/json" } -Body $likerLoginBody
 $likerLoginResp | ConvertTo-Json -Depth 5
 $likerToken = $likerLoginResp.data.accessToken
 
-Write-Host "`n3-1) Update reviewer/liker wallet addresses (if provided)"
+Write-Host "`n3-1) Update reviewer/liker wallet addresses (optional)"
 if (-not [string]::IsNullOrWhiteSpace($ReviewerWalletAddress)) {
-    $updateReviewer = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/me/wallet/address" `
+    $updateReviewer = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/me/wallet/address" `
         -Headers @{ "Authorization" = "Bearer $reviewerToken"; "Content-Type" = "application/json" } `
         -Body (@{ walletAddress = $ReviewerWalletAddress } | ConvertTo-Json)
     $updateReviewer | ConvertTo-Json -Depth 5
     $reviewerWallet = $ReviewerWalletAddress
 }
 if (-not [string]::IsNullOrWhiteSpace($LikerWalletAddress)) {
-    $updateLiker = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/customers/me/wallet/address" `
+    $updateLiker = Invoke-Api -Method Post -Url "$BaseUrl/api/customers/me/wallet/address" `
         -Headers @{ "Authorization" = "Bearer $likerToken"; "Content-Type" = "application/json" } `
         -Body (@{ walletAddress = $LikerWalletAddress } | ConvertTo-Json)
     $updateLiker | ConvertTo-Json -Depth 5
@@ -105,7 +123,7 @@ Write-Host "Reviewer orderId: $reviewerOrderId"
 
 Write-Host "`n5) Call POST /api/contracts (create review contract)"
 $idemContract = "idem-" + ([guid]::NewGuid().ToString("N"))
-$contractResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/contracts" `
+$contractResp = Invoke-Api -Method Post -Url "$BaseUrl/api/contracts" `
     -Headers @{ "Authorization" = "Bearer $reviewerToken"; "Idempotency-Key" = $idemContract; "Content-Type" = "application/json" } `
     -Body (@{ orderId = [int]$reviewerOrderId } | ConvertTo-Json)
 $contractResp | ConvertTo-Json -Depth 10
@@ -122,7 +140,7 @@ $reviewBody = @{
         @{ imageUrl = "https://example.com/review1.jpg"; sortOrder = 1 }
     )
 } | ConvertTo-Json -Depth 5
-$reviewResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/reviews" `
+$reviewResp = Invoke-Api -Method Post -Url "$BaseUrl/api/reviews" `
     -Headers @{ "Authorization" = "Bearer $reviewerToken"; "Content-Type" = "application/json" } `
     -Body $reviewBody
 $reviewResp | ConvertTo-Json -Depth 10
@@ -135,28 +153,10 @@ Write-Host "Liker orderId: $likerOrderId"
 
 Write-Host "`n8) Call POST /api/reviews/$reviewId/likes"
 $idemLike = "idem-like-" + ([guid]::NewGuid().ToString("N"))
-try {
-    $likeResp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/reviews/$reviewId/likes" `
-        -Headers @{ "Authorization" = "Bearer $likerToken"; "Idempotency-Key" = $idemLike; "Content-Type" = "application/json" } `
-        -Body (@{ orderId = [int]$likerOrderId } | ConvertTo-Json)
-    $likeResp | ConvertTo-Json -Depth 10
-} catch {
-    if ($_.Exception.Response) {
-        $resp = $_.Exception.Response
-        Write-Host ("Status: {0} {1}" -f $resp.StatusCode.value__, $resp.StatusDescription)
-        if ($resp.GetResponseStream()) {
-            $body = (New-Object System.IO.StreamReader($resp.GetResponseStream())).ReadToEnd()
-            if (-not [string]::IsNullOrWhiteSpace($body)) {
-                Write-Host $body
-            } else {
-                Write-Host "[no body]"
-            }
-        } else {
-            Write-Host "[no body]"
-        }
-    }
-    throw
-}
+$likeResp = Invoke-Api -Method Post -Url "$BaseUrl/api/reviews/$reviewId/likes" `
+    -Headers @{ "Authorization" = "Bearer $likerToken"; "Idempotency-Key" = $idemLike; "Content-Type" = "application/json" } `
+    -Body (@{ orderId = [int]$likerOrderId } | ConvertTo-Json)
+$likeResp | ConvertTo-Json -Depth 10
 
 Write-Host "`n9) Check token balance onchain (balanceOf)"
 & "$PSScriptRoot\test_balance_of.ps1" -RpcUrl $RpcUrl -TokenAddress $TokenAddress -WalletAddress $reviewerWallet

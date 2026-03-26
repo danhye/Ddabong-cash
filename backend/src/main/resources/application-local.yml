@@ -24,6 +24,7 @@ spring:
     enabled: true
     baseline-on-migrate: true
     baseline-version: 6
+    validate-on-migrate: false
 
   data:
     redis:
