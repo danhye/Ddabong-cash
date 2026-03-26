@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Tag(name = "메뉴 관리", description = "점주 메뉴 관리 API")
 @RestController
 @RequestMapping("/api/businesses/me/stores/{storeId}/menus")
@@ -44,5 +46,42 @@ public class MenuController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success("메뉴가 등록되었습니다.", response));
+    }
+
+    @Operation(summary = "메뉴 목록 조회", description = "점주가 특정 가게의 전체 메뉴 목록을 조회합니다. STOP 상태 메뉴도 포함합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "메뉴 목록 조회 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 상태값"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "해당 가게에 대한 권한 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 가게")
+    })
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<MenuResponse>>> getMenus(
+            HttpServletRequest request,
+            @Parameter(description = "가게 ID", required = true) @PathVariable Integer storeId,
+            @Parameter(description = "메뉴 상태 필터 (SALE, SOLDOUT, STOP). 미입력시 전체 반환")
+            @RequestParam(required = false) String status) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        List<MenuResponse> response = menuService.getMenus(userId, storeId, status);
+        return ResponseEntity.ok(ApiResponse.success("메뉴 목록 조회에 성공했습니다.", response));
+    }
+
+    @Operation(summary = "메뉴 단건 조회", description = "점주가 특정 메뉴의 상세 정보를 조회합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "메뉴 조회 성공",
+                    content = @Content(schema = @Schema(implementation = MenuResponse.class))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "해당 가게에 대한 권한 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 가게 또는 메뉴")
+    })
+    @GetMapping("/{menuId}")
+    public ResponseEntity<ApiResponse<MenuResponse>> getMenu(
+            HttpServletRequest request,
+            @Parameter(description = "가게 ID", required = true) @PathVariable Integer storeId,
+            @Parameter(description = "메뉴 ID", required = true) @PathVariable Integer menuId) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        MenuResponse response = menuService.getMenu(userId, storeId, menuId);
+        return ResponseEntity.ok(ApiResponse.success("메뉴 조회에 성공했습니다.", response));
     }
 }
