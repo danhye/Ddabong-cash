@@ -43,4 +43,10 @@ public class Menu extends BaseEntity {
         this.price = price;
         this.menuStatus = MenuStatus.SALE;
     }
+
+    public void update(String menuName, String menuImage, Integer price) {
+        this.menuName = menuName;
+        this.menuImage = menuImage;
+        this.price = price;
+    }
 }

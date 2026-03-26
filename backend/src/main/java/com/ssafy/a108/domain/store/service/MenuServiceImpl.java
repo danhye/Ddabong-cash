@@ -1,6 +1,7 @@
 package com.ssafy.a108.domain.store.service;
 
 import com.ssafy.a108.domain.store.dto.request.MenuCreateRequest;
+import com.ssafy.a108.domain.store.dto.request.MenuUpdateRequest;
 import com.ssafy.a108.domain.store.dto.response.MenuResponse;
 import com.ssafy.a108.domain.store.entity.Menu;
 import com.ssafy.a108.domain.store.entity.MenuStatus;
@@ -85,6 +86,23 @@ public class MenuServiceImpl implements MenuService {
         Menu menu = menuRepository.findByMenuIdAndStore_StoreId(menuId, storeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
 
+        return new MenuResponse(menu);
+    }
+
+    @Override
+    @Transactional
+    public MenuResponse updateMenu(Integer userId, Integer storeId, Integer menuId, MenuUpdateRequest request) {
+        Store store = storeRepository.findById(storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+
+        if (!store.getBusiness().getBusinessId().equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        Menu menu = menuRepository.findByMenuIdAndStore_StoreId(menuId, storeId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MENU_NOT_FOUND));
+
+        menu.update(request.getMenuName(), request.getMenuImage(), request.getPrice());
         return new MenuResponse(menu);
     }
 }
