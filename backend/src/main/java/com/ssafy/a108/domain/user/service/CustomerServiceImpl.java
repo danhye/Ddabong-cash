@@ -80,7 +80,7 @@ public class CustomerServiceImpl implements CustomerService{
                 .build();
         walletRepository.save(wallet);
 
-        return new CustomerRegisterResponse(user, customer);
+        return new CustomerRegisterResponse(user, customer, wallet);
     }
 
     /* 소비자 로그인 */

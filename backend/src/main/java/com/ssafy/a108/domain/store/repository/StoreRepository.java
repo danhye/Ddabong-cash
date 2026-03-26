@@ -9,6 +9,6 @@ import com.ssafy.a108.domain.store.entity.StoreOperate;
 import com.ssafy.a108.domain.store.entity.StoreStatus;
 
 public interface StoreRepository extends JpaRepository<Store, Integer> {
-
+    Optional<Store> findByStoreId(Integer storeId);
     Page<Store> findByStoreOperate(StoreOperate storeOperate, Pageable pageable);
 }

@@ -9,3 +9,21 @@ logging:
   level:
     com.ssafy.a108: DEBUG
     org.hibernate.SQL: DEBUG
+    org.web3j: DEBUG
+server:
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+web3:
+  rpc-url: https://eth-sepolia.g.alchemy.com/v2/Yr8lCodZf_waK_fcU88av
+  private-key: c182918ccaaae14156cfb9eb13a4b9fb2b3b36e0ff07a70c349b8c882e88bf2f
+  chain-id: 11155111
+  contract:
+    review-ledger-address: "0xd1aa830D03ccbB4422f0c6019245dc5f0ca67F9F"
+    review-ledger-function: recordReviewContract
+    reward-token-address: "0x9fA66588e87a1Edd5F6D4ca8e1131BA4D2016Fa3"
+    reward-token-function: transfer
+  gas-price: 20000000000
+  gas-limit: 300000
+
