@@ -36,11 +36,16 @@ public enum ErrorCode {
     STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "STORE_NOT_FOUND", "존재하지 않는 가게입니다."),
     STORE_INACTIVE(HttpStatus.NOT_FOUND, "STORE_INACTIVE", "폐업한 가게입니다."),
 
+    //Menu
+    MENU_NOT_FOUND(HttpStatus.NOT_FOUND, "MENU_NOT_FOUND", "존재하지 않는 메뉴입니다."),
+    MENU_NOT_AVAILABLE(HttpStatus.CONFLICT, "MENU_NOT_AVAILABLE", "판매 중이 아닌 메뉴가 포함되어 있습니다."),
+
     // Order
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "존재하지 않는 주문입니다."),
     INVALID_STATUS_TRANSITION(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", "유효하지 않은 주문 상태 전환입니다."),
     ALREADY_AGREED(HttpStatus.BAD_REQUEST, "ALREADY_AGREED", "이미 리뷰 이벤트에 동의한 주문입니다."),
     ORDER_NOT_DELIVERED(HttpStatus.CONFLICT, "ORDER_NOT_DELIVERED", "배달 완료 전 주문입니다."),
+    SETTLEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "아직 정산이 완료되지 않은 주문입니다."),
 
     // Contract
     CONTRACT_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "존재하지 않는 리뷰계약입니다."),
