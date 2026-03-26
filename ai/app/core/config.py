@@ -19,10 +19,10 @@ class Settings:
     embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "text-embedding-3-large")
     embedding_dimension: int = int(os.getenv("AI_EMBEDDING_DIMENSION", "1536"))
     embedding_batch_size: int = int(os.getenv("AI_EMBEDDING_BATCH_SIZE", "64"))
-    cluster_min_size: int = int(os.getenv("AI_CLUSTER_MIN_SIZE", "2"))
-    cluster_min_samples: int = int(os.getenv("AI_CLUSTER_MIN_SAMPLES", "1"))
+    cluster_min_size: int = int(os.getenv("AI_CLUSTER_MIN_SIZE", "4"))
+    cluster_min_samples: int = int(os.getenv("AI_CLUSTER_MIN_SAMPLES", "2"))
     cluster_assignment_threshold: float = float(
-        os.getenv("AI_CLUSTER_ASSIGNMENT_THRESHOLD", "0.45")
+        os.getenv("AI_CLUSTER_ASSIGNMENT_THRESHOLD", "0.55")
     )
 
 

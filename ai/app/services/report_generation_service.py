@@ -39,7 +39,8 @@ class ReportGenerationService:
         llm_result = self._build_safe_llm_result(request, fallback_result["low_mention_cats"])
 
         balance_metrics = request.reportContext.balanceMetrics or self._empty_balance_metrics()
-        top_positive_tags = self._build_top_positive_tags(fallback_result["keyword_ranking"])
+        top_positive_tags = self._build_top_positive_tags(request.reportContext.patterns)
+        theme_tags = self._build_theme_tags(balance_metrics)
 
         # 기본 리포트를 바탕으로 LLM 결과를 필요한 곳에만 덮어쓴다.
         owner_summary = fallback_result["owner_summary"]
@@ -71,9 +72,9 @@ class ReportGenerationService:
             consumerResult=ConsumerResult(
                 overallSummary=consumer_summary,
                 keywordRanking=fallback_result["keyword_ranking"],
-                themeTags=fallback_result["theme_tags"],
+                themeTags=theme_tags,
                 topPositiveTags=top_positive_tags,
-                situationTags=fallback_result["theme_tags"],
+                situationTags=fallback_result["situation_tags"],
             ),
         )
 
@@ -128,17 +129,17 @@ class ReportGenerationService:
 
         keyword_ranking = [
             KeywordRankingItem(tag=tag, frequency=freq)
-            for tag, freq in keyword_counter.most_common(5)
+            for tag, freq in self._merge_similar_keywords(keyword_counter)[:5]
         ]
-        theme_tags = [tag for tag, _ in theme_counter.most_common(3)]
+        situation_tags = self._build_situation_tags([tag for tag, _ in theme_counter.most_common(10)])
 
         return {
             "owner_summary": self._build_owner_summary(balance_metrics, patterns),
             "consumer_summary": self._build_consumer_summary(patterns, keyword_ranking),
-            "action_items": self._build_owner_action_items(balance_metrics, low_mention_cats),
+            "action_items": self._build_owner_action_items(balance_metrics),
             "low_mention_tips": self._build_low_mention_tips(low_mention_cats),
             "keyword_ranking": keyword_ranking,
-            "theme_tags": theme_tags,
+            "situation_tags": situation_tags,
             "sentiment_avg": self._build_sentiment_avg(balance_metrics),
             "low_mention_cats": low_mention_cats,
         }
@@ -156,18 +157,25 @@ class ReportGenerationService:
         )
 
         segments: list[str] = []
+        top_positive_category: str | None = None
         if positive_metrics:
             top = positive_metrics[0]
+            top_positive_category = top.category
             segments.append(
                 f"{self.CATEGORY_LABELS[top.category]}에 대한 반응은 전반적으로 좋은 편입니다. "
                 f"언급된 리뷰 {top.mentionReviewCount}개 중 {top.positiveReviewCount}개가 긍정적이었습니다"
             )
         if negative_metrics:
-            top = negative_metrics[0]
-            segments.append(
-                f"{self.CATEGORY_LABELS[top.category]}은 언급된 리뷰 {top.mentionReviewCount}개 중 "
-                f"{top.negativeReviewCount}개에서 아쉬움이 있었습니다"
+            # 긍정 top과 같은 카테고리가 부정 top이 되면 모순된 문장이 되므로 건너뜀
+            top_neg = next(
+                (m for m in negative_metrics if m.category != top_positive_category),
+                None,
             )
+            if top_neg:
+                segments.append(
+                    f"{self.CATEGORY_LABELS[top_neg.category]}은 언급된 리뷰 {top_neg.mentionReviewCount}개 중 "
+                    f"{top_neg.negativeReviewCount}개에서 아쉬움이 있었습니다"
+                )
         if patterns:
             top_pattern = patterns[0]
             total_reviews = sum(pattern.reviewCount for pattern in patterns)
@@ -182,7 +190,6 @@ class ReportGenerationService:
     def _build_owner_action_items(
         self,
         balance_metrics: list[BalanceMetric],
-        low_mention_cats: list[str],
     ) -> list[str]:
         items: list[str] = []
         negative_metrics = sorted(
@@ -201,11 +208,6 @@ class ReportGenerationService:
             else:
                 items.append(f"{self.CATEGORY_LABELS[metric.category]} 관련 운영 흐름을 한 번 점검해보세요.")
 
-        for category in low_mention_cats:
-            items.append(
-                f"{self.CATEGORY_LABELS[category]}에 대한 만족 경험이 리뷰에 자연스럽게 드러날 수 있는 포인트를 점검해보세요."
-            )
-
         if not items:
             items.append("현재 강점이 유지되도록 운영 품질을 꾸준히 점검해보세요.")
         return items[:5]
@@ -221,11 +223,18 @@ class ReportGenerationService:
 
     def _build_developer_prompt(self) -> str:
         return (
-            "너는 한국어 리뷰 리포트 문구 생성기다. "
-            "consumerSummary, actionItems, lowMentionTips를 JSON으로만 생성하라. "
-            "consumerSummary는 소비자용 문장이라서 긍정적인 내용만 1~2문장으로 자연스럽게 작성한다. "
-            "actionItems와 lowMentionTips는 점주가 바로 실행할 수 있는 자연스러운 한국어 문장으로 작성한다. "
-            "같은 문장 패턴을 반복하지 말고, '주문 후 안내 문구를 보강하세요' 같은 뻔한 템플릿 표현은 피하라."
+            "너는 한국어 음식점 리뷰 리포트 문구 생성기다. "
+            "consumerSummary, actionItems, lowMentionTips를 JSON으로만 생성하라.\n"
+            "규칙:\n"
+            "- consumerSummary: 소비자용. 긍정적인 내용만 1~2문장. 자연스럽고 구체적으로.\n"
+            "- actionItems: 점주용 개선 행동. 카테고리별로 반드시 별도 항목으로 작성하라. "
+            "여러 카테고리를 한 문장에 묶지 마라. 배달 문제와 맛 문제를 같은 항목에 넣지 마라. "
+            "점주가 오늘 당장 실행할 수 있는 구체적인 행동 1가지만 담아라.\n"
+            "- lowMentionTips: 언급이 적은 카테고리별로 별도 항목. 리뷰에 자연스럽게 드러날 수 있는 "
+            "운영 포인트를 구체적으로 제안하라.\n"
+            "뻔한 템플릿('주문 후 안내 문구를 보강하세요', '모니터링하세요') 표현 금지.\n"
+            "문장 끝맺음을 다양하게 써라: '-해보세요', '-확인해보세요', '-높아집니다', '-줄어듭니다', "
+            "'-달라집니다', '-중요합니다' 등. '점검해보세요'를 연속으로 2회 이상 쓰지 마라."
         )
 
     def _build_user_prompt(
@@ -243,6 +252,7 @@ class ReportGenerationService:
                         "reviewCount": pattern.reviewCount,
                         "sentimentAvg": pattern.sentimentAvg,
                         "positiveKeywords": pattern.positiveKeywords,
+                        "negativeKeywords": pattern.negativeKeywords,
                         "themeTags": pattern.themeTags,
                         "sampleReviews": pattern.sampleReviews,
                     },
@@ -250,11 +260,23 @@ class ReportGenerationService:
                 )
             )
 
+        negative_metrics = [
+            {
+                "category": self.CATEGORY_LABELS.get(m.category, m.category),
+                "negativeReviewCount": m.negativeReviewCount,
+                "negativeReviewRate": round(m.negativeReviewRate, 2),
+                "statusLabel": m.statusLabel,
+            }
+            for m in (request.reportContext.balanceMetrics or [])
+            if m.negativeReviewCount > 0
+        ]
+
         return (
-            "다음 패턴 데이터를 바탕으로 consumerSummary, actionItems, lowMentionTips를 생성해줘.\n"
-            "consumerSummary는 소비자에게 보여줄 문장이라서 긍정적인 내용만 자연스럽게 정리해줘.\n"
-            "actionItems와 lowMentionTips는 점주가 바로 실행할 수 있는 자연스러운 문장으로 작성해줘.\n"
-            f"lowMentionCategories: {json.dumps(low_mention_cats, ensure_ascii=False)}\n"
+            "다음 데이터를 바탕으로 consumerSummary, actionItems, lowMentionTips를 생성해줘.\n"
+            "actionItems는 negativeMetrics의 각 카테고리별로 별도 항목을 만들어줘. 절대 카테고리를 한 항목에 묶지 마.\n"
+            "lowMentionTips는 lowMentionCategories 각각에 대해 별도 항목으로 만들어줘.\n"
+            f"negativeMetrics: {json.dumps(negative_metrics, ensure_ascii=False)}\n"
+            f"lowMentionCategories: {json.dumps([self.CATEGORY_LABELS.get(c, c) for c in low_mention_cats], ensure_ascii=False)}\n"
             f"patterns:\n{chr(10).join(pattern_lines)}"
         )
 
@@ -283,16 +305,61 @@ class ReportGenerationService:
             statusLabels=[metric.statusLabel for metric in balance_metrics],
         )
 
-    def _build_top_positive_tags(
-        self,
-        keyword_ranking: list[KeywordRankingItem],
-    ) -> list[PositiveTagItem]:
+    def _build_top_positive_tags(self, patterns: list) -> list[PositiveTagItem]:
+        """sentimentAvg > 0.3인 긍정 클러스터에서만 키워드를 집계.
+
+        keywordRanking(전체 빈도 순위)과 차별화해 '이 매장이 특별히 잘하는 것'을 표현한다.
+        긍정 클러스터가 없으면 전체 패턴으로 fallback.
+        """
+        counter: Counter = Counter()
+        positive_patterns = [p for p in patterns if p.sentimentAvg > 0.3]
+        source = positive_patterns or patterns
+        for pattern in source:
+            counter.update(pattern.positiveKeywords)
         return [
-            PositiveTagItem(
-                name=item.tag if item.tag.startswith("#") else f"#{item.tag}",
-                freq=item.frequency,
+            PositiveTagItem(name=tag, freq=freq)
+            for tag, freq in counter.most_common(5)
+        ]
+
+    def _merge_similar_keywords(self, counter: Counter) -> list[tuple[str, int]]:
+        """부분 문자열 관계인 키워드 빈도를 병합해 대표 키워드로 통합.
+
+        '바삭한 튀김'(1)과 '바삭한 튀김옷'(1)처럼 한쪽이 다른 쪽에 포함되면
+        먼저 등장한 키워드에 빈도를 합산한다. 결과는 빈도 내림차순.
+        """
+        merged: dict[str, int] = {}
+        for tag, freq in counter.most_common():
+            canonical = next(
+                (kept for kept in merged if kept in tag or tag in kept),
+                None,
             )
-            for item in keyword_ranking[:5]
+            if canonical:
+                merged[canonical] += freq
+            else:
+                merged[tag] = freq
+        return sorted(merged.items(), key=lambda x: x[1], reverse=True)
+
+    def _build_situation_tags(self, theme_tags: list[str]) -> list[str]:
+        """빈도 기준 상위 테마 태그 반환. 하드코딩 우선순위 없음."""
+        seen: set[str] = set()
+        result: list[str] = []
+        for tag in theme_tags:
+            if tag not in seen:
+                seen.add(tag)
+                result.append(tag)
+            if len(result) >= 3:
+                break
+        return result
+
+    def _build_theme_tags(self, balance_metrics: list[BalanceMetric]) -> list[str]:
+        ordered_metrics = sorted(
+            [metric for metric in balance_metrics if metric.mentionReviewCount > 0],
+            key=lambda metric: metric.mentionReviewCount,
+            reverse=True,
+        )
+        return [
+            self.CATEGORY_LABELS.get(metric.category, metric.category)
+            for metric in ordered_metrics[:5]
         ]
 
     def _find_low_mention_categories(self, balance_metrics: list[BalanceMetric]) -> list[str]:
@@ -304,11 +371,11 @@ class ReportGenerationService:
 
     def _build_low_mention_tips(self, low_mention_cats: list[str]) -> list[str]:
         tip_map = {
-            "taste": "대표 메뉴의 맛 포인트가 자연스럽게 드러나도록 리뷰 경험을 설계해보세요.",
-            "portion": "양에 대한 만족감이 리뷰에 드러날 수 있도록 제공 방식이나 안내 포인트를 점검해보세요.",
-            "hygiene": "포장 상태나 청결감이 잘 전달되는 순간을 고객이 자연스럽게 느끼도록 점검해보세요.",
-            "service": "응대나 요청 반영 경험이 기억에 남을 수 있도록 접점 포인트를 살펴보세요.",
-            "delivery": "도착 시간과 음식 온도에 대한 만족 경험이 남을 수 있도록 배달 흐름을 점검해보세요.",
+            "taste": "대표 메뉴 사진이나 한 줄 설명에 맛의 특징을 담으면 리뷰에서도 자연스럽게 언급될 가능성이 높아집니다.",
+            "portion": "음식 양이 충분하다는 점을 메뉴 소개나 포장에서 미리 보여주면 고객 기대치를 맞추기 쉬워집니다.",
+            "hygiene": "포장 마감 방식 하나를 바꾸는 것만으로도 청결감 인상이 크게 달라질 수 있습니다.",
+            "service": "주문 수락·도착 알림 같은 작은 소통 접점에서 친절함이 얼마나 전달되는지 직접 확인해보세요.",
+            "delivery": "배달 예상 시간을 조금 더 정확하게 안내하면 고객의 대기 스트레스를 줄일 수 있습니다.",
         }
         return [tip_map[category] for category in low_mention_cats if category in tip_map]
 
