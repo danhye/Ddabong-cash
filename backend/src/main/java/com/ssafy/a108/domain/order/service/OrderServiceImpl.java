@@ -1,5 +1,9 @@
 package com.ssafy.a108.domain.order.service;
 
+import com.ssafy.a108.domain.blockchain.entity.BlockchainTransaction;
+import com.ssafy.a108.domain.blockchain.entity.BlockchainTxType;
+import com.ssafy.a108.domain.blockchain.repository.BlockchainTransactionRepository;
+import com.ssafy.a108.domain.blockchain.service.BlockchainService;
 import com.ssafy.a108.domain.order.dto.request.CreateOrderRequest;
 import com.ssafy.a108.domain.order.dto.request.OrderItemRequest;
 import com.ssafy.a108.domain.order.dto.request.UpdateOrderStatusRequest;
@@ -22,10 +26,17 @@ import com.ssafy.a108.domain.store.repository.MenuRepository;
 import com.ssafy.a108.domain.store.repository.StoreRepository;
 import com.ssafy.a108.domain.user.entity.Customer;
 import com.ssafy.a108.domain.user.repository.CustomerRepository;
+import com.ssafy.a108.domain.wallet.entity.TxDirection;
+import com.ssafy.a108.domain.wallet.entity.Wallet;
+import com.ssafy.a108.domain.wallet.entity.WalletTransaction;
+import com.ssafy.a108.domain.wallet.entity.WalletTxType;
+import com.ssafy.a108.domain.wallet.repository.WalletRepository;
+import com.ssafy.a108.domain.wallet.repository.WalletTransactionRepository;
 import com.ssafy.a108.global.client.SsafyApiClient;
 import com.ssafy.a108.global.config.SsafyApiProperties;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
+import com.ssafy.a108.infra.redis.RedisService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -35,9 +46,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,6 +68,12 @@ public class OrderServiceImpl implements OrderService {
     private final SettlementRepository settlementRepository;
     private final SsafyApiClient ssafyApiClient;
     private final SsafyApiProperties ssafyApiProperties;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final BlockchainService blockchainService;
+    private final BlockchainTransactionRepository blockchainTransactionRepository;
+    private final RedisService redisService;
+
     // 주문 생성
     @Override
     @Transactional
@@ -172,9 +191,67 @@ public class OrderServiceImpl implements OrderService {
                         "DDABONG 주문" + order.getOrderId() + "입금"
                 );
 
-                // 2. 플랫폼 지갑 토큰 생성
+                // 2. 블록체인 - 플랫폼 지갑으로 RVT 토큰 전송
+                blockchainService.transferRewardToken(
+                        ssafyApiProperties.getPlatformWallet(),
+                        order.getRewardPool()
+                );
 
-                // 3. wallet_transactions 생성
+                // 3. DB 플랫폼 지갑 balance 업데이트
+                Wallet platformWallet = walletRepository
+                        .findById(ssafyApiProperties.getPlatformWalletId())
+                        .orElseThrow(() -> new BusinessException(
+                                ErrorCode.WALLET_NOT_FOUND));
+                platformWallet.increaseBalance(order.getRewardPool());
+
+                // 4. wallet_transactions 생성
+                WalletTransaction walletTx = WalletTransaction.builder()
+                        .wallet(platformWallet)
+                        .walletTxType(WalletTxType.FUND)
+                        .txDirection(TxDirection.IN)
+                        .txAmount(order.getRewardPool())
+                        .referenceId(order.getOrderId())
+                        .build();
+                walletTransactionRepository.save(walletTx);
+
+                // 5. 빈 Review 생성 + 블록체인 계약 기록
+                String lockKey = "lock:review-contract:" + order.getOrderId();
+                String lockValue = UUID.randomUUID().toString();
+
+                if (redisService.acquireLock(lockKey, lockValue,
+                        Duration.ofSeconds(10))) {
+                    try {
+                        // 빈 Review 생성
+                        Review review = Review.builder()
+                                .order(order)
+                                .build();
+                        reviewRepository.save(review);
+
+                        // 블록체인 계약 기록
+                        LocalDateTime expiredAt = order.getDeliveredAt().plusDays(3);
+                        String txHash = blockchainService.recordReviewContract(
+                                review, order, expiredAt);
+
+                        // blockchain_transactions 저장
+                        blockchainTransactionRepository.save(
+                                BlockchainTransaction.builder()
+                                        .txHash(txHash)
+                                        .contractAddress(blockchainService.getContractAddress())
+                                        .txType(BlockchainTxType.REVIEW_CONTRACT)
+                                        .referenceId(review.getReviewId())
+                                        .build()
+                        );
+
+                        log.info("블록체인 계약 기록 완료 - orderId: {}, txHash: {}",
+                                order.getOrderId(), txHash);
+
+                    } catch (Exception e) {
+                        log.error("블록체인 계약 기록 실패 - orderId: {}",
+                                order.getOrderId(), e);
+                    } finally {
+                        redisService.releaseLock(lockKey, lockValue);
+                    }
+                }
 
             } else { // 동의하지 않았다면
                 // 1. 플랫폼 계좌에 전액 입금

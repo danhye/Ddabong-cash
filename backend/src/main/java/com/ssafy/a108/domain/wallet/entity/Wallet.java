@@ -33,16 +33,25 @@ public class Wallet extends BaseEntity {
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Column(name = "encrypted_private_key", length = 500)
+    private String encryptedPrivateKey;
+
     @Builder
-    public Wallet(WalletType walletType, String walletAddress, User user) {
+    public Wallet(WalletType walletType, String walletAddress,
+                  String encryptedPrivateKey, User user) {
         this.walletType = walletType;
         this.walletAddress = walletAddress;
+        this.encryptedPrivateKey = encryptedPrivateKey;
         this.balance = 0;
         this.user = user;
     }
 
     public void updateAddress(String walletAddress) {
         this.walletAddress = walletAddress;
+    }
+
+    public void updatePrivateKey(String encryptedPrivateKey) {
+        this.encryptedPrivateKey = encryptedPrivateKey;
     }
 
     public void increaseBalance(int amount) {

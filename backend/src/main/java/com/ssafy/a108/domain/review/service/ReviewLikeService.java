@@ -105,6 +105,20 @@ public class ReviewLikeService {
             Order order = orderRepository.findByOrderIdAndCustomer_CustomerId(orderId, customerId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
+            // 리뷰 이벤트 동의 여부 확인
+            if(!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
+                throw new BusinessException(ErrorCode.NOT_AGREED);
+            }
+
+            // 좋아요 누르는 사람도 리뷰를 작성했는지 확인
+            Review likerReview = reviewRepository.findByOrder_OrderId(orderId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.CONTRACT_NOT_FOUND));
+
+            if (likerReview.getReviewContent() == null
+                    || likerReview.getReviewContent().isBlank()) {
+                throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+            }
+
             Store reviewStore = reviewOrder.getStore();
             if (!order.getStore().getStoreId().equals(reviewStore.getStoreId())) {
                 throw new BusinessException(ErrorCode.DIFFERENT_STORE);

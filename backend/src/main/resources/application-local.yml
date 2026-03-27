@@ -11,7 +11,11 @@ spring:
       connection-timeout: 30000
 
   jpa:
-    jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
       hibernate:
         ddl-auto: update
 
@@ -19,6 +23,7 @@ spring:
     enabled: true
     baseline-on-migrate: true
     baseline-version: 6
+    validate-on-migrate: false
 
   data:
     redis:
@@ -51,6 +56,8 @@ ssafy:
     platform-user-key: ${SSAFY_PLATFORM_USER_KEY}
     account-type-unique-no: ${SSAFY_ACCOUNT_TYPE_UNIQUE_NO}
     auth-text: "DDABONG"
+    platform-wallet: ${SSAFY_PLATFORM_WALLET}
+    platform-wallet-id: ${PLATFORM_WALLET_ID}
 
 web3:
   rpc-url: ${WEB3_RPC_URL}
