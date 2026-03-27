@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 from collections import Counter
@@ -49,6 +51,10 @@ class ReviewAnalysisService:
         self.clustering_service = ClusteringService()
         self.clustering_report_service = ClusteringReportContextService()
 
+    # ------------------------------------------------------------------
+    # 진입점
+    # ------------------------------------------------------------------
+
     def run_batch(self, request: BatchAnalyzeRequest) -> BatchAnalyzeResponse:
         review_hints = [self._build_review_hint(review) for review in request.reviews]
         if request.analysisMode == "LIGHT":
@@ -62,18 +68,22 @@ class ReviewAnalysisService:
             include_debug_preview=request.includeDebugPreview,
         )
 
+    # ------------------------------------------------------------------
+    # LIGHT 모드
+    # ------------------------------------------------------------------
+
     def _run_light_mode(self, review_hints: list[dict]) -> BatchAnalyzeResponse:
         analysis_result = self.light_analysis_service.analyze_batch(review_hints)
         analyzed = analysis_result["reviews"]
+
         owner_result = self._build_owner_result(analyzed=analyzed)
         keyword_ranking = self._build_keyword_ranking(analyzed)
-        theme_tags = self._build_theme_tags(analyzed)
         consumer_result = ConsumerResult(
             overallSummary=analysis_result["consumer_summary"],
             keywordRanking=keyword_ranking,
-            themeTags=theme_tags,
+            themeTags=self._build_theme_tags(analyzed),
             topPositiveTags=self._build_top_positive_tags(keyword_ranking),
-            situationTags=theme_tags,
+            situationTags=self._build_situation_tags(analyzed),
         )
         return BatchAnalyzeResponse(
             analysisMode="LIGHT",
@@ -83,6 +93,10 @@ class ReviewAnalysisService:
             consumerResult=consumer_result,
             clusteringMeta=ClusteringMeta(noiseRatio=0.0),
         )
+
+    # ------------------------------------------------------------------
+    # CLUSTERING 모드
+    # ------------------------------------------------------------------
 
     def _run_clustering_mode(
         self,
@@ -94,27 +108,41 @@ class ReviewAnalysisService:
         include_embeddings: bool,
         include_debug_preview: bool,
     ) -> BatchAnalyzeResponse:
-        # 클러스터링과 감성 분석 결과를 하나의 응답 모델로 합친다.
+        # 1. LLM 배치 분석 (sentiment, category, keywords, themes)
+        analysis_result = self.light_analysis_service.analyze_batch(review_hints)
+        analyzed = analysis_result["reviews"]
+
+        # 2. 의미 기반 클러스터링 (HDBSCAN)
         clustering_result = self.clustering_service.analyze(
-            review_hints=review_hints,
+            analyzed_reviews=analyzed,
             existing_clusters=existing_clusters,
             force_recluster=force_recluster,
         )
-        analysis_result = self.light_analysis_service._analyze_with_light_fallback(review_hints)
+
         raw_vector_data = self._prepare_vector_data(
             clustering_result["vector_data"],
             include_embeddings=include_embeddings,
         )
         vector_data = [VectorDataItem(**item) for item in raw_vector_data]
-        analyzed = self._apply_cluster_ids(
-            analysis_result["reviews"],
-            clustering_result["vector_data"],
+
+        analyzed_with_clusters = self._apply_cluster_ids(
+            analyzed, clustering_result["vector_data"]
         )
-        balance_metrics, _, _ = self._collect_owner_metrics(analyzed)
+        balance_metrics, _, _ = self._collect_owner_metrics(analyzed_with_clusters)
+
+        # 3. 클러스터별 패턴 집계
         report_context = self.clustering_report_service.build_report_context(
-            analyzed_reviews=analyzed,
+            analyzed_reviews=analyzed_with_clusters,
             cluster_data=clustering_result["cluster_data"],
+            cluster_memberships=clustering_result["cluster_memberships"],
         )
+
+        # 4. 전체 클러스터 LLM 레이블링
+        self._label_all_clusters(
+            cluster_data=clustering_result["cluster_data"],
+            patterns=report_context["patterns"],
+        )
+
         return BatchAnalyzeResponse(
             analysisMode="CLUSTERING",
             vectorData=vector_data,
@@ -132,8 +160,12 @@ class ReviewAnalysisService:
             ),
         )
 
+    # ------------------------------------------------------------------
+    # 전처리
+    # ------------------------------------------------------------------
+
     def _build_review_hint(self, review: ReviewPayload) -> dict:
-        return self.sentiment_service.analyze(
+        return self.sentiment_service.prepare(
             review_id=review.reviewId,
             content=review.content,
         )
@@ -155,49 +187,99 @@ class ReviewAnalysisService:
             for item in vector_data
         ]
 
-    def _build_debug_preview(
+    def _apply_cluster_ids(
+        self,
+        analyzed: list[dict],
+        vector_data: list[dict],
+    ) -> list[dict]:
+        cluster_by_id = {item["reviewId"]: item["clusterId"] for item in vector_data}
+        cluster_ids_by_id = {
+            item["reviewId"]: item.get("clusterIds", []) for item in vector_data
+        }
+        for item in analyzed:
+            item["cluster_id"] = cluster_by_id.get(item["review_id"], -1)
+            item["cluster_ids"] = cluster_ids_by_id.get(item["review_id"], [])
+        return analyzed
+
+    # ------------------------------------------------------------------
+    # 클러스터 레이블 LLM 생성 (전체 클러스터 대상)
+    # ------------------------------------------------------------------
+
+    def _label_all_clusters(
         self,
         *,
-        reviews: list[ReviewPayload],
-        vector_data: list[dict],
         cluster_data: list[dict],
-        include_debug_preview: bool,
-    ) -> DebugPreview | None:
-        if not include_debug_preview:
-            return None
+        patterns: list[dict],
+    ) -> None:
+        if not settings.llm_api_key or not patterns:
+            return
 
-        # 같은 리뷰가 여러 군집에 걸칠 수 있어서 clusterIds 기준으로 샘플을 모은다.
-        review_text_by_id = {review.reviewId: review.content for review in reviews}
-        sample_reviews_by_cluster: dict[int, list[str]] = {}
-
-        for item in vector_data:
-            review_text = review_text_by_id.get(item["reviewId"])
-            if not review_text:
-                continue
-
-            for cluster_id in item.get("clusterIds", []):
-                sample_reviews = sample_reviews_by_cluster.setdefault(cluster_id, [])
-                if len(sample_reviews) >= 3:
-                    continue
-                sample_reviews.append(review_text)
-
-        preview_items = [
-            DebugClusterPreviewItem(
-                clusterId=cluster["clusterId"],
-                clusterLabel=cluster["clusterLabel"],
-                reviewCount=cluster["reviewCount"],
-                sampleReviews=sample_reviews_by_cluster.get(cluster["clusterId"], []),
+        try:
+            content = self.light_analysis_client.call(
+                developer_prompt=(
+                    "너는 리뷰 클러스터 레이블 생성기다. "
+                    "각 클러스터의 샘플 리뷰와 키워드를 읽고 "
+                    "한국어로 짧고 자연스러운 레이블을 생성하라. "
+                    "레이블은 '어떤 점이 어떻다'를 간결하게 표현하라. "
+                    "예: '바삭한 튀김에 만족', '배달이 너무 늦음', '양 많고 가성비 좋음'. "
+                    "JSON만 반환하라."
+                ),
+                user_prompt=json.dumps(
+                    {
+                        "clusters": [
+                            {
+                                "clusterId": p["clusterId"],
+                                "sentimentAvg": p["sentimentAvg"],
+                                "keywords": (
+                                    p.get("positiveKeywords", [])
+                                    + p.get("negativeKeywords", [])
+                                )[:6],
+                                "sampleReviews": p.get("sampleReviews", [])[:3],
+                            }
+                            for p in patterns
+                        ],
+                        "responseSchema": {
+                            "clusters": [
+                                {"clusterId": 1, "clusterLabel": "바삭한 치킨에 만족"}
+                            ]
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
             )
-            for cluster in cluster_data
-        ]
-        return DebugPreview(clusterPreview=preview_items)
+            parsed = parse_json_response(content)
+        except Exception as exc:
+            logger.warning("클러스터 레이블 LLM 생성 실패 reason=%s", exc)
+            return
+
+        label_map: dict[int, str] = {}
+        for item in parsed.get("clusters", []):
+            cid = item.get("clusterId")
+            label = str(item.get("clusterLabel", "")).strip()
+            if label and cid is not None:
+                label_map[int(cid)] = label
+
+        for cluster in cluster_data:
+            cid = int(cluster["clusterId"])
+            if cid in label_map:
+                cluster["clusterLabel"] = label_map[cid]
+
+        for pattern in patterns:
+            cid = int(pattern["clusterId"])
+            if cid in label_map:
+                pattern["clusterLabel"] = label_map[cid]
+
+    # ------------------------------------------------------------------
+    # OwnerResult 빌드
+    # ------------------------------------------------------------------
 
     def _build_owner_result(self, *, analyzed: list[dict]) -> OwnerResult:
-        balance_metrics, low_mention_cats, avg_sentiment = self._collect_owner_metrics(analyzed)
+        balance_metrics, low_mention_cats, avg_sentiment = self._collect_owner_metrics(
+            analyzed
+        )
         summary = self._build_owner_summary(balance_metrics, len(analyzed))
-        fallback_action_items = self._build_default_action_items(balance_metrics, low_mention_cats)
+        fallback_action_items = self._build_default_action_items(balance_metrics)
         fallback_low_mention_tips = self._build_low_mention_tips(low_mention_cats)
-        # LLM 조언이 실패해도 기본 액션 아이템으로 결과를 유지한다.
         owner_insight = self._build_owner_insight_with_llm(
             summary=summary,
             balance_metrics=balance_metrics,
@@ -205,92 +287,97 @@ class ReviewAnalysisService:
             fallback_action_items=fallback_action_items,
             fallback_low_mention_tips=fallback_low_mention_tips,
         )
-
         return OwnerResult(
             sentimentAvg=avg_sentiment,
             balanceMetrics=balance_metrics,
             feedback=FeedbackResult(
                 summary=summary,
                 lowMentionCats=low_mention_cats,
-                actionItems=self._slice_text_items(owner_insight["action_items"]),
+                actionItems=self._slice_items(owner_insight["action_items"]),
             ),
             balanceData=self._build_balance_data(balance_metrics),
             aiInsight=AiInsight(
                 summaryText=summary,
-                lowMentionTips=self._slice_text_items(owner_insight["low_mention_tips"]),
-                improvementPoints=self._slice_text_items(owner_insight["action_items"]),
+                lowMentionTips=self._slice_items(owner_insight["low_mention_tips"]),
+                improvementPoints=self._slice_items(owner_insight["action_items"]),
             ),
-        )
-
-    def _build_balance_data(self, balance_metrics: list[BalanceMetric]) -> BalanceData:
-        return BalanceData(
-            radarLabels=[self.CATEGORY_LABELS[metric.category] for metric in balance_metrics],
-            negativeRatePercents=[int(round(metric.negativeReviewRate * 100)) for metric in balance_metrics],
-            mentionSharePercents=[int(round(metric.mentionShare * 100)) for metric in balance_metrics],
-            mentionReviewCounts=[metric.mentionReviewCount for metric in balance_metrics],
-            statusLabels=[metric.statusLabel for metric in balance_metrics],
         )
 
     def _collect_owner_metrics(
         self,
         analyzed: list[dict],
     ) -> tuple[list[BalanceMetric], list[str], float]:
-        total_review_count = max(len(analyzed), 1)
-        mention_review_count = Counter()
-        positive_review_count = Counter()
-        negative_review_count = Counter()
+        total = max(len(analyzed), 1)
+        mention_count: Counter = Counter()
+        positive_count: Counter = Counter()
+        negative_count: Counter = Counter()
         sentiment_scores: list[float] = []
 
         for result in analyzed:
             sentiment_scores.append(result["sentiment_score"])
             for category, stats in result["categories"].items():
-                positive = int(stats["positive_count"]) > 0
-                negative = int(stats["negative_count"]) > 0
-                mentioned = bool(stats["mentioned"]) or positive or negative
-
+                pos = int(stats["positive_count"]) > 0
+                neg = int(stats["negative_count"]) > 0
+                mentioned = bool(stats["mentioned"]) or pos or neg
                 if mentioned:
-                    mention_review_count[category] += 1
-                if positive:
-                    positive_review_count[category] += 1
-                if negative:
-                    negative_review_count[category] += 1
+                    mention_count[category] += 1
+                if pos:
+                    positive_count[category] += 1
+                if neg:
+                    negative_count[category] += 1
 
         balance_metrics: list[BalanceMetric] = []
         for category in self.CATEGORY_LABELS:
-            mention_count = mention_review_count[category]
-            positive_count = positive_review_count[category]
-            negative_count = negative_review_count[category]
-            positive_rate = 0.0 if mention_count == 0 else positive_count / mention_count
-            negative_rate = 0.0 if mention_count == 0 else negative_count / mention_count
-            mention_share = mention_count / total_review_count
-
+            mc = mention_count[category]
+            pc = positive_count[category]
+            nc = negative_count[category]
+            pos_rate = 0.0 if mc == 0 else pc / mc
+            neg_rate = 0.0 if mc == 0 else nc / mc
             balance_metrics.append(
                 BalanceMetric(
                     category=category,
-                    mentionReviewCount=mention_count,
-                    positiveReviewCount=positive_count,
-                    negativeReviewCount=negative_count,
-                    positiveReviewRate=round(positive_rate, 3),
-                    negativeReviewRate=round(negative_rate, 3),
-                    mentionShare=round(mention_share, 3),
-                    statusLabel=self._build_status_label(mention_count, negative_rate),
+                    mentionReviewCount=mc,
+                    positiveReviewCount=pc,
+                    negativeReviewCount=nc,
+                    positiveReviewRate=round(pos_rate, 3),
+                    negativeReviewRate=round(neg_rate, 3),
+                    mentionShare=round(mc / total, 3),
+                    statusLabel=self._status_label(mc, neg_rate),
                 )
             )
 
-        low_mention_cats = self._find_low_mention_categories(balance_metrics)
-        avg_sentiment = round(sum(sentiment_scores) / len(sentiment_scores), 3) if sentiment_scores else 0.0
+        low_mention_cats = [
+            m.category
+            for m in balance_metrics
+            if m.mentionReviewCount == 0
+            or m.mentionShare < settings.low_mention_ratio
+        ]
+        avg_sentiment = (
+            round(sum(sentiment_scores) / len(sentiment_scores), 3)
+            if sentiment_scores
+            else 0.0
+        )
         return balance_metrics, low_mention_cats, avg_sentiment
 
-    def _build_status_label(self, mention_count: int, negative_rate: float) -> str:
+    def _status_label(self, mention_count: int, neg_rate: float) -> str:
         if mention_count == 0:
             return "데이터 부족"
-        if negative_rate >= 0.7:
+        if neg_rate >= 0.7:
             return "개선 필요"
-        if negative_rate >= 0.4:
+        if neg_rate >= 0.4:
             return "주의 필요"
-        if negative_rate >= 0.2:
+        if neg_rate >= 0.2:
             return "보통"
         return "양호"
+
+    def _build_balance_data(self, balance_metrics: list[BalanceMetric]) -> BalanceData:
+        return BalanceData(
+            radarLabels=[self.CATEGORY_LABELS[m.category] for m in balance_metrics],
+            negativeRatePercents=[int(round(m.negativeReviewRate * 100)) for m in balance_metrics],
+            mentionSharePercents=[int(round(m.mentionShare * 100)) for m in balance_metrics],
+            mentionReviewCounts=[m.mentionReviewCount for m in balance_metrics],
+            statusLabels=[m.statusLabel for m in balance_metrics],
+        )
 
     def _build_owner_summary(
         self,
@@ -298,97 +385,50 @@ class ReviewAnalysisService:
         total_review_count: int,
     ) -> str:
         positive_metrics = sorted(
-            [metric for metric in balance_metrics if metric.mentionReviewCount > 0],
-            key=lambda metric: (metric.positiveReviewRate * metric.mentionShare, metric.mentionReviewCount),
+            [m for m in balance_metrics if m.mentionReviewCount > 0],
+            key=lambda m: (m.positiveReviewRate * m.mentionShare, m.mentionReviewCount),
             reverse=True,
         )
         negative_metrics = sorted(
-            [metric for metric in balance_metrics if metric.negativeReviewCount > 0],
-            key=lambda metric: (metric.negativeReviewRate * metric.mentionShare, metric.negativeReviewCount),
+            [m for m in balance_metrics if m.negativeReviewCount > 0],
+            key=lambda m: (m.negativeReviewRate * m.mentionShare, m.negativeReviewCount),
             reverse=True,
         )
 
         segments: list[str] = []
+        top_positive_category: str | None = None
         if positive_metrics:
             top = positive_metrics[0]
+            top_positive_category = top.category
             segments.append(
                 f"{self.CATEGORY_LABELS[top.category]}에 대한 반응은 전반적으로 좋은 편입니다. "
                 f"언급된 리뷰 {top.mentionReviewCount}개 중 {top.positiveReviewCount}개가 긍정적이었습니다"
             )
         if negative_metrics:
-            top = negative_metrics[0]
-            segments.append(
-                f"{self.CATEGORY_LABELS[top.category]}은 언급된 리뷰 {top.mentionReviewCount}개 중 "
-                f"{top.negativeReviewCount}개에서 아쉬움이 있었습니다"
+            top_neg = next(
+                (m for m in negative_metrics if m.category != top_positive_category),
+                None,
             )
+            if top_neg:
+                segments.append(
+                    f"{self.CATEGORY_LABELS[top_neg.category]}은 언급된 리뷰 {top_neg.mentionReviewCount}개 중 "
+                    f"{top_neg.negativeReviewCount}개에서 아쉬움이 있었습니다"
+                )
         if not segments:
             return f"이번 분석은 리뷰 {total_review_count}개를 기준으로 정리했습니다."
-        return ". ".join(segments) + f". 이번 분석은 리뷰 {total_review_count}개를 기준으로 정리했습니다."
-
-    def _apply_cluster_ids(
-        self,
-        analyzed: list[dict],
-        vector_data: list[dict],
-    ) -> list[dict]:
-        # 후속 리포트 단계에서 바로 쓰도록 분석 결과에 군집 정보를 덧붙인다.
-        cluster_by_review_id = {item["reviewId"]: item["clusterId"] for item in vector_data}
-        cluster_ids_by_review_id = {item["reviewId"]: item.get("clusterIds", []) for item in vector_data}
-        for item in analyzed:
-            item["cluster_id"] = cluster_by_review_id.get(item["review_id"], -1)
-            item["cluster_ids"] = cluster_ids_by_review_id.get(item["review_id"], [])
-        return analyzed
-
-    def _build_keyword_ranking(self, analyzed: list[dict]) -> list[KeywordRankingItem]:
-        keyword_counter = Counter()
-        negative_keywords = {"배달늦음", "식음", "짠맛", "간셈"}
-        for result in analyzed:
-            if result["sentiment_score"] <= 0:
-                continue
-            keyword_counter.update(
-                {
-                    tag: count
-                    for tag, count in result["positive_keywords"].items()
-                    if tag not in negative_keywords
-                }
-            )
-        return [
-            KeywordRankingItem(tag=tag, frequency=freq)
-            for tag, freq in keyword_counter.most_common(5)
-        ]
-
-    def _build_theme_tags(self, analyzed: list[dict]) -> list[str]:
-        theme_counter = Counter()
-        for result in analyzed:
-            if result["sentiment_score"] <= 0:
-                continue
-            theme_counter.update(result["theme_tags"])
-        return [tag for tag, _ in theme_counter.most_common(3)]
-
-    def _build_top_positive_tags(self, keyword_ranking: list[KeywordRankingItem]) -> list[PositiveTagItem]:
-        return [
-            PositiveTagItem(
-                name=item.tag if str(item.tag).startswith("#") else f"#{item.tag}",
-                freq=item.frequency,
-            )
-            for item in keyword_ranking[:5]
-        ]
-
-    def _find_low_mention_categories(self, balance_metrics: list[BalanceMetric]) -> list[str]:
-        return [
-            metric.category
-            for metric in balance_metrics
-            if metric.mentionReviewCount == 0 or metric.mentionShare < settings.low_mention_ratio
-        ]
+        return (
+            ". ".join(segments)
+            + f". 이번 분석은 리뷰 {total_review_count}개를 기준으로 정리했습니다."
+        )
 
     def _build_default_action_items(
         self,
         balance_metrics: list[BalanceMetric],
-        low_mention_cats: list[str],
     ) -> list[str]:
         items: list[str] = []
         for metric in sorted(
-            [item for item in balance_metrics if item.negativeReviewCount > 0],
-            key=lambda item: (item.negativeReviewRate, item.mentionReviewCount),
+            [m for m in balance_metrics if m.negativeReviewCount > 0],
+            key=lambda m: (m.negativeReviewRate, m.mentionReviewCount),
             reverse=True,
         )[:2]:
             if metric.category == "delivery":
@@ -398,13 +438,9 @@ class ReviewAnalysisService:
             elif metric.category == "service":
                 items.append("응대 속도와 요청 반영 경험이 잘 전달되는지 점검하세요.")
             else:
-                items.append(f"{self.CATEGORY_LABELS[metric.category]} 관련 운영 품질을 다시 점검하세요.")
-
-        for category in low_mention_cats:
-            items.append(
-                f"{self.CATEGORY_LABELS[category]} 관련 리뷰가 더 쌓일 수 있도록 주문 후 안내 문구를 보강하세요."
-            )
-
+                items.append(
+                    f"{self.CATEGORY_LABELS[metric.category]} 관련 운영 품질을 다시 점검하세요."
+                )
         if not items:
             items.append("현재 강점이 유지되도록 운영 품질을 지속적으로 점검하세요.")
         return items
@@ -417,7 +453,7 @@ class ReviewAnalysisService:
             "service": "친절한 응대나 요청 반영 경험에 대한 언급을 유도해보세요.",
             "delivery": "도착 시간, 음식 온도, 포장 상태 관련 리뷰를 유도해보세요.",
         }
-        return [tip_map[category] for category in low_mention_cats if category in tip_map]
+        return [tip_map[c] for c in low_mention_cats if c in tip_map]
 
     def _build_owner_insight_with_llm(
         self,
@@ -433,14 +469,37 @@ class ReviewAnalysisService:
                 "action_items": fallback_action_items,
                 "low_mention_tips": fallback_low_mention_tips,
             }
-
         try:
             content = self.light_analysis_client.call(
-                developer_prompt=self._build_owner_insight_developer_prompt(),
-                user_prompt=self._build_owner_insight_user_prompt(
-                    summary=summary,
-                    balance_metrics=balance_metrics,
-                    low_mention_cats=low_mention_cats,
+                developer_prompt=(
+                    "너는 점주용 리뷰 분석 조언 문구 생성기다. "
+                    "입력으로 받은 summary, balanceMetrics, lowMentionCategories를 바탕으로 "
+                    "자연스럽고 구체적인 actionItems와 lowMentionTips를 JSON으로만 반환하라. "
+                    "같은 문장 패턴을 반복하지 말고, 점주가 바로 실행할 수 있는 짧고 자연스러운 한국어 문장으로 작성하라."
+                ),
+                user_prompt=json.dumps(
+                    {
+                        "summary": summary,
+                        "balanceMetrics": [
+                            {
+                                "category": m.category,
+                                "mentionReviewCount": m.mentionReviewCount,
+                                "positiveReviewCount": m.positiveReviewCount,
+                                "negativeReviewCount": m.negativeReviewCount,
+                                "negativeReviewRate": m.negativeReviewRate,
+                                "statusLabel": m.statusLabel,
+                            }
+                            for m in balance_metrics
+                        ],
+                        "lowMentionCategories": low_mention_cats,
+                        "responseSchema": {
+                            "actionItems": ["배달 피크 시간대 운영을 다시 점검해보세요."],
+                            "lowMentionTips": [
+                                "양에 대한 만족 경험이 자연스럽게 드러나도록 리뷰를 유도해보세요."
+                            ],
+                        },
+                    },
+                    ensure_ascii=False,
                 ),
             )
             parsed = parse_json_response(content)
@@ -451,48 +510,126 @@ class ReviewAnalysisService:
                 "low_mention_tips": low_mention_tips or fallback_low_mention_tips,
             }
         except Exception as exc:
-            logger.warning("점주용 조언 LLM 생성 실패, fallback 사용 reason=%s", exc)
+            logger.warning("점주용 조언 LLM 생성 실패 reason=%s", exc)
             return {
                 "action_items": fallback_action_items,
                 "low_mention_tips": fallback_low_mention_tips,
             }
 
-    def _slice_text_items(self, items: list[str], limit: int = 5) -> list[str]:
-        return items[:limit]
+    # ------------------------------------------------------------------
+    # ConsumerResult 빌드
+    # ------------------------------------------------------------------
 
-    def _build_owner_insight_developer_prompt(self) -> str:
-        return (
-            "너는 점주용 리뷰 분석 조언 문구 생성기다. "
-            "입력으로 받은 summary, balanceMetrics, lowMentionCategories를 바탕으로 "
-            "자연스럽고 구체적인 actionItems와 lowMentionTips를 JSON으로만 반환하라. "
-            "같은 문장 패턴을 반복하지 말고, '주문 후 안내 문구를 보강하세요' 같은 뻔한 문장은 피하라. "
-            "점주가 바로 실행할 수 있는 짧고 자연스러운 한국어 문장으로 작성하라."
-        )
+    def _build_keyword_ranking(self, analyzed: list[dict]) -> list[KeywordRankingItem]:
+        """긍정 리뷰의 LLM 추출 키워드를 빈도순 집계.
 
-    def _build_owner_insight_user_prompt(
+        2회 이상 등장한 키워드만 노출한다. 해당 키워드가 없으면 최다 빈도 top-5로 fallback.
+        """
+        counter: Counter = Counter()
+        for result in analyzed:
+            if result["sentiment_score"] <= 0.2:
+                continue
+            counter.update(result["positive_keywords"])
+        ranked = [(tag, freq) for tag, freq in counter.most_common(10) if freq >= 2]
+        if not ranked:
+            ranked = counter.most_common(10)
+        deduped = self._deduplicate_keywords(ranked)
+        return [
+            KeywordRankingItem(tag=tag, frequency=freq)
+            for tag, freq in deduped[:5]
+        ]
+
+    def _deduplicate_keywords(self, ranked: list[tuple]) -> list[tuple]:
+        """부분 문자열 관계인 키워드 빈도를 병합.
+
+        '바삭한 튀김'(1)과 '바삭한 튀김옷'(1)처럼 한쪽이 다른 쪽에 포함되면
+        먼저 등장한 대표 키워드(더 짧거나 빈도 높은 쪽)에 빈도를 합산한다.
+        결과는 병합 후 빈도 내림차순.
+        """
+        merged: dict[str, int] = {}
+        for tag, freq in ranked:
+            canonical = next(
+                (kept for kept in merged if kept in tag or tag in kept),
+                None,
+            )
+            if canonical:
+                merged[canonical] += freq
+            else:
+                merged[tag] = freq
+        return sorted(merged.items(), key=lambda x: x[1], reverse=True)
+
+    def _build_theme_tags(self, analyzed: list[dict]) -> list[str]:
+        """언급된 카테고리를 빈도순으로 반환."""
+        category_counter: Counter = Counter()
+        for result in analyzed:
+            for category, stats in result["categories"].items():
+                if (
+                    bool(stats.get("mentioned"))
+                    or int(stats.get("positive_count", 0)) > 0
+                    or int(stats.get("negative_count", 0)) > 0
+                ):
+                    category_counter[category] += 1
+        return [
+            self.CATEGORY_LABELS[c]
+            for c, _ in category_counter.most_common()
+            if c in self.CATEGORY_LABELS
+        ][:5]
+
+    def _build_situation_tags(self, analyzed: list[dict]) -> list[str]:
+        """긍정 리뷰의 LLM 생성 테마 태그를 빈도순으로 반환. 하드코딩 우선순위 없음."""
+        theme_counter: Counter = Counter()
+        for result in analyzed:
+            if result["sentiment_score"] <= 0:
+                continue
+            theme_counter.update(result["theme_tags"])
+        return [tag for tag, _ in theme_counter.most_common(3)]
+
+    def _build_top_positive_tags(
+        self, keyword_ranking: list[KeywordRankingItem]
+    ) -> list[PositiveTagItem]:
+        return [
+            PositiveTagItem(name=item.tag, freq=item.frequency)
+            for item in keyword_ranking[:5]
+        ]
+
+    # ------------------------------------------------------------------
+    # 디버그·유틸
+    # ------------------------------------------------------------------
+
+    def _build_debug_preview(
         self,
         *,
-        summary: str,
-        balance_metrics: list[BalanceMetric],
-        low_mention_cats: list[str],
-    ) -> str:
-        payload = {
-            "summary": summary,
-            "balanceMetrics": [
-                {
-                    "category": metric.category,
-                    "mentionReviewCount": metric.mentionReviewCount,
-                    "positiveReviewCount": metric.positiveReviewCount,
-                    "negativeReviewCount": metric.negativeReviewCount,
-                    "negativeReviewRate": metric.negativeReviewRate,
-                    "statusLabel": metric.statusLabel,
-                }
-                for metric in balance_metrics
-            ],
-            "lowMentionCategories": low_mention_cats,
-            "responseSchema": {
-                "actionItems": ["배달 피크 시간대 운영을 다시 점검해보세요."],
-                "lowMentionTips": ["양에 대한 만족 경험이 자연스럽게 드러나도록 리뷰를 유도해보세요."],
-            },
-        }
-        return json.dumps(payload, ensure_ascii=False)
+        reviews: list[ReviewPayload],
+        vector_data: list[dict],
+        cluster_data: list[dict],
+        include_debug_preview: bool,
+    ) -> DebugPreview | None:
+        if not include_debug_preview:
+            return None
+
+        review_text_by_id = {r.reviewId: r.content for r in reviews}
+        sample_reviews_by_cluster: dict[int, list[str]] = {}
+
+        for item in vector_data:
+            text = review_text_by_id.get(item["reviewId"])
+            if not text:
+                continue
+            for cid in item.get("clusterIds", []):
+                samples = sample_reviews_by_cluster.setdefault(cid, [])
+                if len(samples) < 3:
+                    samples.append(text)
+
+        return DebugPreview(
+            clusterPreview=[
+                DebugClusterPreviewItem(
+                    clusterId=c["clusterId"],
+                    clusterLabel=c["clusterLabel"],
+                    reviewCount=c["reviewCount"],
+                    sampleReviews=sample_reviews_by_cluster.get(c["clusterId"], []),
+                )
+                for c in cluster_data
+            ]
+        )
+
+    def _slice_items(self, items: list[str], limit: int = 5) -> list[str]:
+        return items[:limit]
