@@ -21,9 +21,9 @@ import com.ssafy.a108.global.auth.JwtProvider;
 import com.ssafy.a108.global.common.util.AesEncryptor;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
+import com.ssafy.a108.infra.blockchain.EthTransferService;
 import com.ssafy.a108.infra.redis.RedisRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.web3j.crypto.ECKeyPair;
@@ -42,6 +42,7 @@ public class CustomerServiceImpl implements CustomerService{
 
     private static final String ROLE_CUSTOMER = "CUSTOMER";
     private final AesEncryptor aesEncryptor;
+    private final EthTransferService ethTransferService;
 
     /* 소비자 회원가입 */
     @Transactional
@@ -88,6 +89,9 @@ public class CustomerServiceImpl implements CustomerService{
                 .user(user)
                 .build();
         walletRepository.save(wallet);
+
+        // 6. 소비자 지갑에 Gas비 충전
+        ethTransferService.sendGasFee(walletAddress);
 
         return new CustomerRegisterResponse(user, customer, wallet);
     }
