@@ -23,7 +23,7 @@ public class AccountResponse {
     }
 
     // 은행코드 → 은행명 변환
-    private String getBankName(String bankCode) {
+    public static String getBankName(String bankCode) {
         return switch (bankCode) {
             case "001" -> "한국은행";
             case "002" -> "산업은행";
