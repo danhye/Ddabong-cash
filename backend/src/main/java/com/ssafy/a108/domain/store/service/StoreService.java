@@ -11,4 +11,6 @@ public interface StoreService {
     StoreDetailResponse getStoreDetail(Integer storeId);
 
     MenuListResponse getStoreMenus(Integer storeId);
+
+    StoreListResponse getMyStores(Integer businessId);
 }

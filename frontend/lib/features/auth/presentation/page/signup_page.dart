@@ -8,6 +8,7 @@ import 'package:flutter_application_1/features/auth/data/model/role_type.dart';
 import 'package:flutter_application_1/features/auth/data/model/signup_request.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/widget/role_selector.dart';
+import 'package:flutter_application_1/core/utils/dialog_utils.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -234,8 +235,9 @@ class _SignupPageState extends State<SignupPage> {
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('회원가입 실패: $e')),
+                            DialogUtils.showErrorDialog(
+                              context,
+                              message: e.toString(),
                             );
                           }
                         }

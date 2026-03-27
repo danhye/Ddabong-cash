@@ -125,4 +125,27 @@ public class StoreServiceImpl implements StoreService {
                 .menus(menuInfos)
                 .build();
     }
+
+    // 내 가게 목록 조회
+    @Override
+    public StoreListResponse getMyStores(Integer businessId) {
+        List<Store> stores = storeRepository.findMyStores(businessId, StoreOperate.ACTIVE);
+
+        List<StoreListResponse.StoreInfo> storeInfos = stores.stream()
+                .map(store -> StoreListResponse.StoreInfo.builder()
+                        .storeId(store.getStoreId())
+                        .storeName(store.getStoreName())
+                        .storeImage(store.getStoreImage())
+                        .storeDefaultAddress(store.getStoreDefaultAddress())
+                        .storeStatus(store.getStoreStatus().name())
+                        .storeCategory(store.getStoreCategory())
+                        .storeRewardAmount(store.getStoreRewardAmount())
+                        .build())
+                .collect(Collectors.toList());
+
+        return StoreListResponse.builder()
+                .stores(storeInfos)
+                .totalCount((long) storeInfos.size())
+                .build();
+    }
 }

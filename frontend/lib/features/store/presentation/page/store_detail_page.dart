@@ -36,6 +36,11 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
         final storeId = args;
         context.read<StoreProvider>().fetchStoreDetail(storeId);
         context.read<ReviewProvider>().fetchStoreReviews(storeId, size: 3);
+        
+        // Initialize participation state from CartProvider
+        setState(() {
+          _isReviewEventParticipating = context.read<CartProvider>().reviewContractAgreed;
+        });
       } else {
         print('StoreDetailPage: ERROR - storeId is not an int: $args');
       }
@@ -313,9 +318,11 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                               Checkbox(
                                 value: _isReviewEventParticipating,
                                 onChanged: (val) {
+                                  final newValue = val ?? false;
                                   setState(() {
-                                    _isReviewEventParticipating = val ?? false;
+                                    _isReviewEventParticipating = newValue;
                                   });
+                                  context.read<CartProvider>().setReviewContractAgreed(newValue);
                                 },
                                 activeColor: AppColors.brand,
                               ),

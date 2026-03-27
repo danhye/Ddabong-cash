@@ -7,6 +7,7 @@ import 'package:flutter_application_1/shared/widgets/common_text_field.dart';
 import 'package:flutter_application_1/features/auth/data/model/role_type.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/widget/role_selector.dart';
+import 'package:flutter_application_1/core/utils/dialog_utils.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -104,8 +105,9 @@ class _LoginPageState extends State<LoginPage> {
                                 }
                               } catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('로그인 실패: $e')),
+                                  DialogUtils.showErrorDialog(
+                                    context,
+                                    message: e.toString(),
                                   );
                                 }
                               }

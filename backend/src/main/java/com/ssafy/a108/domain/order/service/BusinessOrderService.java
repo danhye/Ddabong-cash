@@ -38,6 +38,7 @@ public class BusinessOrderService {
     private final OrderItemRepository orderItemRepository;
     private final StoreRepository storeRepository;
     private final SettlementRepository settlementRepository;
+    private final OrderService orderService;
 
     public BusinessOrderListResponse getBusinessOrders(
             Integer businessId,
@@ -201,29 +202,23 @@ public class BusinessOrderService {
                     "배달 완료 처리할 수 없는 주문 상태입니다. 주문 확정(CONFIRMED) 후에만 가능합니다. 현재 상태: " + order.getOrderStatus().name());
         }
 
-        // 이미 settlement가 존재하는지 검증 (409 — 중복 요청 방지)
-        if (settlementRepository.findByOrder_OrderId(orderId).isPresent()) {
-            throw new BusinessException(ErrorCode.DUPLICATE_REQUEST, "이미 완료 처리된 주문입니다.");
-        }
+        // Unify delivery logic using OrderService (to handle rewards, review contract, etc.)
+        com.ssafy.a108.domain.order.dto.request.UpdateOrderStatusRequest statusRequest = 
+                new com.ssafy.a108.domain.order.dto.request.UpdateOrderStatusRequest("DELIVERED");
+        orderService.updateOrderStatus(orderId, statusRequest);
 
-        // 주문 상태 변경: CONFIRMED → DELIVERED, delivered_at 기록
-        order.deliver();
-
-        // settlement 생성
-        Settlement settlement = Settlement.builder()
-                .order(order)
-                .totalRewardPool(order.getRewardPool())
-                .rewardPaid(0)
-                .rewardRefunded(0)
-                .build();
-        settlementRepository.save(settlement);
+        // Fetch updated order and settlement for response
+        Order updatedOrder = orderRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        Settlement settlement = settlementRepository.findByOrder_OrderId(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SETTLEMENT_NOT_FOUND));
 
         return DeliverOrderResponse.builder()
-                .orderId(order.getOrderId())
-                .orderStatus(order.getOrderStatus().name())
-                .deliveredAt(order.getDeliveredAt())
-                .reviewContractAgreed(order.getReviewContractAgreed())
-                .likeQuota((int) order.getLikeQuota())
+                .orderId(updatedOrder.getOrderId())
+                .orderStatus(updatedOrder.getOrderStatus().name())
+                .deliveredAt(updatedOrder.getDeliveredAt())
+                .reviewContractAgreed(updatedOrder.getReviewContractAgreed())
+                .likeQuota((int) updatedOrder.getLikeQuota())
                 .settlement(DeliverOrderResponse.SettlementInfo.builder()
                         .settlementsId(settlement.getSettlementsId())
                         .totalRewardPool(settlement.getTotalRewardPool())

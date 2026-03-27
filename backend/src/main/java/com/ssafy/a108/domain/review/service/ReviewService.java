@@ -80,7 +80,13 @@ public class ReviewService {
         }
 
         Review review = reviewRepository.findByOrder_OrderId(order.getOrderId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.CONTRACT_NOT_FOUND));
+                .orElseGet(() -> {
+                    // Fail-safe: Create Review on-the-fly if it was missed during delivery
+                    Review newReview = Review.builder()
+                            .order(order)
+                            .build();
+                    return reviewRepository.save(newReview);
+                });
 
         if (review.getReviewContent() != null && !review.getReviewContent().isBlank()) {
             throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS);

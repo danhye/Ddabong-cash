@@ -18,14 +18,14 @@ import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Business Order", description = "점주 주문 관리 API")
 @RestController
-@RequestMapping("/api/businesses/me")
+@RequestMapping("/api/businesses/me/orders")
 @RequiredArgsConstructor
 public class BusinessOrderController {
 
     private final BusinessOrderService businessOrderService;
 
     @Operation(summary = "점주 주문 목록 조회", description = "가게별 주문 목록을 페이지네이션으로 조회합니다.")
-    @GetMapping("/orders")
+    @GetMapping
 public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
             @Parameter(description = "가게 ID", required = false) @RequestParam(required = false) Integer storeId,
             @Parameter(description = "주문 상태 (CREATED, DELIVERED, CANCELLED). 생략 시 전체 조회") @RequestParam(required = false) String status,
@@ -39,7 +39,7 @@ public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
     }
 
     @Operation(summary = "점주 주문 상세 조회", description = "특정 주문의 상세 정보를 조회합니다.")
-    @GetMapping("/orders/{orderId}")
+    @GetMapping("/{orderId}")
     public ResponseEntity<ApiResponse<BusinessOrderDetailResponse>> getOrderDetail(
             @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId
     ) {
@@ -49,7 +49,7 @@ public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
     }
 
     @Operation(summary = "주문 확정 처리", description = "주문 상태를 CREATED → CONFIRMED로 변경합니다.")
-    @PatchMapping("/orders/{orderId}/confirm")
+    @PatchMapping("/{orderId}/confirm")
     public ResponseEntity<ApiResponse<ConfirmOrderResponse>> confirmOrder(
             @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId
     ) {
@@ -63,7 +63,7 @@ public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
             description = "주문 상태를 CREATED → DELIVERED로 변경하고 정산 레코드를 생성합니다. " +
                     "이후 고객이 review_contract_agreed=true이고 like_quota>0이면 따봉 권한이 활성화됩니다."
     )
-    @PatchMapping("/orders/{orderId}/deliver")
+    @PatchMapping("/{orderId}/deliver")
     public ResponseEntity<ApiResponse<DeliverOrderResponse>> deliverOrder(
             @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId
     ) {
@@ -76,7 +76,7 @@ public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
             summary = "주문 취소",
             description = "주문 상태를 CREATED → CANCELLED로 변경합니다. DELIVERED 상태에서는 취소할 수 없습니다."
     )
-    @PatchMapping("/orders/{orderId}/cancel")
+    @PatchMapping("/{orderId}/cancel")
     public ResponseEntity<ApiResponse<CancelOrderResponse>> cancelOrder(
             @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId,
             @RequestBody(required = false) CancelOrderRequest request

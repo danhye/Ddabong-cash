@@ -4,6 +4,7 @@ import 'package:flutter_application_1/features/auth/presentation/provider/auth_p
 import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/features/profile/presentation/page/business_profile_page.dart';
 import 'package:flutter_application_1/features/order/presentation/page/business_order_history_page.dart';
+import 'package:flutter_application_1/features/store/presentation/page/business_store_list_page.dart';
 
 class BusinessShellPage extends StatefulWidget {
   const BusinessShellPage({super.key});
@@ -16,7 +17,7 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
   int currentIndex = 0;
 
   final pages = [
-    const Center(child: Text('매장 관리 (준비 중)')),
+    const BusinessStoreListPage(),
     const BusinessOrderHistoryPage(),
     const Center(child: Text('정산 관리 (준비 중)')),
     const BusinessProfilePage(),
@@ -42,7 +43,7 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: currentIndex == 0 ? null : AppBar(
         title: Text(displayTitles[currentIndex]),
       ),
       body: SafeArea(
@@ -56,6 +57,19 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
           ),
         ),
       ),
+      floatingActionButton: currentIndex == 0
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('매장 추가 기능은 준비 중입니다.')),
+                );
+              },
+              backgroundColor: AppColors.brand,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('매장 추가'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         destinations: const [

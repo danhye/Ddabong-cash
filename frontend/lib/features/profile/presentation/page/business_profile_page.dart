@@ -74,7 +74,6 @@ class BusinessProfilePage extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton(
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.danger,
             minimumSize: const Size.fromHeight(56),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
@@ -84,7 +83,7 @@ class BusinessProfilePage extends StatelessWidget {
               Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
             }
           },
-          child: const Text('점주 로그아웃'),
+          child: const Text('로그아웃'),
         ),
         const SizedBox(height: 12),
         TextButton(

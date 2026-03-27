@@ -29,4 +29,30 @@ class ReviewProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  Future<bool> submitReview({
+    required int orderId,
+    required String content,
+    required int rating,
+    List<String>? imageUrls,
+  }) async {
+    _state = _state.copyWith(isLoading: true, errorMessage: null);
+    notifyListeners();
+
+    final images = imageUrls?.asMap().entries.map((e) => {
+      'imageUrl': e.value,
+      'sortOrder': e.key + 1,
+    }).toList();
+
+    final success = await _repository.createReview({
+      'orderId': orderId,
+      'reviewContent': content,
+      'rating': rating,
+      if (images != null) 'images': images,
+    });
+
+    _state = _state.copyWith(isLoading: false);
+    notifyListeners();
+    return success;
+  }
 }

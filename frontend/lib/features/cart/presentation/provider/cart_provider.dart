@@ -5,10 +5,17 @@ class CartProvider extends ChangeNotifier {
   final List<CartItem> _items = [];
   int? _currentStoreId;
   String? _currentStoreName;
+  bool _reviewContractAgreed = false;
 
   List<CartItem> get items => _items;
   int? get currentStoreId => _currentStoreId;
   String? get currentStoreName => _currentStoreName;
+  bool get reviewContractAgreed => _reviewContractAgreed;
+
+  void setReviewContractAgreed(bool value) {
+    _reviewContractAgreed = value;
+    notifyListeners();
+  }
 
   int get totalAmount {
     return _items.fold<int>(0, (int sum, CartItem item) => sum + item.totalAmount);
@@ -63,6 +70,7 @@ class CartProvider extends ChangeNotifier {
     _items.clear();
     _currentStoreId = null;
     _currentStoreName = null;
+    _reviewContractAgreed = false;
     notifyListeners();
   }
 }

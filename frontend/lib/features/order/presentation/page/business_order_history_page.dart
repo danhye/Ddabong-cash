@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../provider/business_order_provider.dart';
 import '../../data/model/business_order_model.dart';
+import '../../../../app/theme.dart';
 
 class BusinessOrderHistoryPage extends StatefulWidget {
   const BusinessOrderHistoryPage({super.key});
@@ -167,7 +168,7 @@ class _OrderCard extends StatelessWidget {
           Expanded(
             child: OutlinedButton(
               onPressed: () => _handleCancel(context, provider),
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.brand),
               child: const Text('주문 거절'),
             ),
           ),
@@ -186,7 +187,7 @@ class _OrderCard extends StatelessWidget {
           Expanded(
             child: OutlinedButton(
               onPressed: () => _handleCancel(context, provider),
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.brand),
               child: const Text('주문 취소'),
             ),
           ),

@@ -23,6 +23,7 @@ class OrderProvider extends ChangeNotifier {
 
   Future<bool> createOrder({
     required int storeId,
+    required bool reviewContractAgreed,
     required int storeRewardAmount,
     required List<Map<String, dynamic>> items,
   }) async {
@@ -32,7 +33,7 @@ class OrderProvider extends ChangeNotifier {
     try {
       final success = await _repository.createOrder(
         storeId: storeId,
-        reviewContractAgreed: true, // Default to true as per UI description
+        reviewContractAgreed: reviewContractAgreed,
         storeRewardAmount: storeRewardAmount,
         orderItems: items,
       );

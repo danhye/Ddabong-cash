@@ -6,6 +6,9 @@ import '../../../../shared/widgets/app_page_shell.dart';
 import '../../../../shared/widgets/common_button.dart';
 import '../../../../shared/widgets/common_text_field.dart';
 import '../../../../shared/widgets/section_card.dart';
+import 'package:provider/provider.dart';
+import '../provider/review_provider.dart';
+import 'package:intl/intl.dart';
 
 class ReviewWritePage extends StatefulWidget {
   const ReviewWritePage({super.key});
@@ -15,31 +18,80 @@ class ReviewWritePage extends StatefulWidget {
 }
 
 class _ReviewWritePageState extends State<ReviewWritePage> {
-  int _rating = 0;
+  int _rating = 5;
+  final TextEditingController _contentController = TextEditingController();
+
+  @override
+  void dispose() {
+    _contentController.dispose();
+    super.dispose();
+  }
+
+  String _formatDateTime(DateTime dt) {
+    return DateFormat('MM.dd HH:mm').format(dt);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+    final orderId = args['orderId'] as int;
+    final storeName = args['storeName'] as String;
+    final createdAt = args['createdAt'] as DateTime;
+    final rewardAmount = args['rewardAmount'] as int;
+
     return AppPageShell(
       title: '리뷰 작성',
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: CommonButton(
-          label: '리뷰 작성 완료 처리',
-          onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewProof),
+        child: Consumer<ReviewProvider>(
+          builder: (context, reviewProvider, child) {
+            return CommonButton(
+              label: reviewProvider.state.isLoading ? '처리 중...' : '리뷰 작성 완료',
+              onPressed: reviewProvider.state.isLoading 
+                ? null 
+                : () async {
+                    if (_contentController.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('리뷰 내용을 입력해주세요.')),
+                      );
+                      return;
+                    }
+                    final success = await reviewProvider.submitReview(
+                      orderId: orderId,
+                      content: _contentController.text.trim(),
+                      rating: _rating,
+                    );
+                    if (success) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('리뷰가 성공적으로 등록 되었습니다!')),
+                        );
+                        Navigator.pushReplacementNamed(context, AppRoutes.reviewProof);
+                      }
+                    } else {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('리뷰 등록에 실패했습니다. 다시 시도해 주세요.')),
+                        );
+                      }
+                    }
+                  },
+            );
+          },
         ),
       ),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          const SectionCard(
+          SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('리뷰 미션 정보', style: TextStyle(fontWeight: FontWeight.w800)),
-                SizedBox(height: 8),
-                Text('주문: 바삭한 옛날통닭 · 오늘 18:42'),
-                SizedBox(height: 6),
-                Text('작성 완료 시 +350R 적립 예정'),
+                const Text('리뷰 미션 정보', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Text('주문: $storeName · ${_formatDateTime(createdAt)}'),
+                const SizedBox(height: 6),
+                Text('작성 완료 시 +${rewardAmount}R 적립 예정'),
               ],
             ),
           ),
@@ -105,10 +157,11 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
             ),
           ),
           const SizedBox(height: 20),
-          const CommonTextField(
+          CommonTextField(
             label: '리뷰 내용',
             hintText: '맛, 양, 배달상태를 자유롭게 남겨주세요',
             maxLines: 6,
+            controller: _contentController,
           ),
         ],
       ),

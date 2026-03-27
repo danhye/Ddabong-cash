@@ -32,4 +32,16 @@ class ReviewRepository {
       return null;
     }
   }
+
+  Future<bool> createReview(Map<String, dynamic> data) async {
+    try {
+      print('토큰: ${_dio.options.headers['Authorization']}'); 
+      final response = await _dio.post('/api/reviews', data: data);
+      final json = response.data is String ? jsonDecode(response.data) : response.data;
+      return response.statusCode == 201 || (response.statusCode == 200 && json['code'] == 'SUCCESS');
+    } catch (e) {
+      print('Review Submit Error: $e');
+      return false;
+    }
+  }
 }

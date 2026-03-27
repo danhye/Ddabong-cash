@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_application_1/core/network/dio_provider.dart';
 import '../model/store_model.dart';
+import 'package:flutter_application_1/features/report/data/model/analysis_model.dart';
 
 class StoreRepository {
   final Dio _dio = DioProvider.dio;
@@ -72,6 +73,48 @@ class StoreRepository {
       return [];
     } catch (e) {
       return [];
+    }
+  }
+
+  Future<List<StoreInfo>> getMyStores() async {
+    try {
+      final response = await _dio.get('/api/businesses/me/stores');
+
+      final dynamic responseData = response.data;
+      Map<String, dynamic> json;
+      if (responseData is String) {
+        json = jsonDecode(responseData);
+      } else {
+        json = responseData as Map<String, dynamic>;
+      }
+
+      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+        final List<dynamic> storeList = json['data']['stores'];
+        return storeList.map((e) => StoreInfo.fromJson(e)).toList();
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<OwnerAnalysisResponse?> getOwnerAnalysis(int storeId) async {
+    try {
+      final response = await _dio.get('/api/ai/owner/analysis/$storeId');
+      final dynamic responseData = response.data;
+      Map<String, dynamic> json;
+      if (responseData is String) {
+        json = jsonDecode(responseData);
+      } else {
+        json = responseData as Map<String, dynamic>;
+      }
+
+      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+        return OwnerAnalysisResponse.fromJson(json['data']);
+      }
+      return null;
+    } catch (e) {
+      return null;
     }
   }
 }

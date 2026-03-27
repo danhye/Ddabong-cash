@@ -110,12 +110,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                 final bool hasLikes = remainingLikes > 0;
                 final priceString = '${price.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}원';
 
-                // Calculate review days left (Assume 7 days after delivery as example)
-                int? reviewDaysLeft;
-                if (isDelivered && order.deliveredAt != null) {
-                  final diff = 7 - DateTime.now().difference(order.deliveredAt!).inDays;
-                  reviewDaysLeft = diff > 0 ? diff : 0;
-                }
+                // Calculate review days left (3 days after order creation)
+                final diff = 3 - DateTime.now().difference(order.createdAt).inDays;
+                final int reviewDaysLeft = diff > 0 ? diff : 0;
+                final bool isWithinReviewPeriod = diff > 0;
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -196,7 +194,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              isEvent ? '리뷰 이벤트 참여' : '리뷰 미동의 주문',
+                              isEvent ? '리뷰이벤트 참여' : '리뷰이벤트 미참여',
                               style: TextStyle(
                                 color: isEvent ? AppColors.brand : Colors.grey,
                                 fontWeight: FontWeight.bold,
@@ -205,14 +203,23 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                             ),
                           ],
                         ),
-                        if ((isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0) || hasLikes) ...[
+                        if (isWithinReviewPeriod && (isDelivered || hasLikes)) ...[
                           const SizedBox(height: 16),
                           Row(
                             children: [
-                              if (isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0)
+                              if (isDelivered && isWithinReviewPeriod)
                                 Expanded(
                                   child: OutlinedButton(
-                                    onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewWrite, arguments: order.orderId),
+                                    onPressed: () => Navigator.pushNamed(
+                                      context, 
+                                      AppRoutes.reviewWrite, 
+                                      arguments: {
+                                        'orderId': order.orderId,
+                                        'storeName': order.storeName,
+                                        'createdAt': order.createdAt,
+                                        'rewardAmount': order.rewardPool,
+                                      },
+                                    ),
                                     style: OutlinedButton.styleFrom(
                                       side: const BorderSide(color: AppColors.brand),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

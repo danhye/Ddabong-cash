@@ -7,6 +7,8 @@ import com.ssafy.a108.domain.business.dto.response.BusinessProfileResponse;
 import com.ssafy.a108.domain.business.dto.response.BusinessRegisterResponse;
 import com.ssafy.a108.domain.business.dto.response.BusinessUpdateResponse;
 import com.ssafy.a108.domain.business.service.BusinessService;
+import com.ssafy.a108.domain.store.dto.response.StoreListResponse;
+import com.ssafy.a108.domain.store.service.StoreService;
 import com.ssafy.a108.global.common.dto.request.LoginRequest;
 import com.ssafy.a108.global.common.response.ApiResponse;
 import com.ssafy.a108.global.error.BusinessException;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class BusinessController {
 
     private final BusinessService businessService;
+    private final StoreService storeService;
 
     // 사업자 회원가입
     @PostMapping("/auth/signup")
@@ -71,6 +74,17 @@ public class BusinessController {
         BusinessProfileResponse response = businessService.getProfile(userId);
         return ResponseEntity
                 .ok(ApiResponse.success("사업자 정보 조회에 성공했습니다.", response));
+    }
+
+    // 내 가게 목록 조회
+    @GetMapping("/me/stores")
+    public ResponseEntity<ApiResponse<StoreListResponse>> getMyStores(
+            HttpServletRequest request) {
+
+        Integer userId = (Integer) request.getAttribute("userId");
+        StoreListResponse response = storeService.getMyStores(userId);
+        return ResponseEntity
+                .ok(ApiResponse.success("내 가게 목록 조회에 성공했습니다.", response));
     }
 
     // 사업자 정보 수정

@@ -39,4 +39,30 @@ class StoreProvider with ChangeNotifier {
     }
     notifyListeners();
   }
+
+  Future<void> fetchMyStores() async {
+    _state = _state.copyWith(isLoading: true, error: null);
+    notifyListeners();
+
+    try {
+      final myStores = await _repository.getMyStores();
+      _state = _state.copyWith(myStores: myStores, isLoading: false);
+    } catch (e) {
+      _state = _state.copyWith(isLoading: false, error: e.toString());
+    }
+    notifyListeners();
+  }
+
+  Future<void> fetchOwnerAnalysis(int storeId) async {
+    _state = _state.copyWith(isLoading: true, error: null);
+    notifyListeners();
+
+    try {
+      final report = await _repository.getOwnerAnalysis(storeId);
+      _state = _state.copyWith(analysisReport: report, isLoading: false);
+    } catch (e) {
+      _state = _state.copyWith(isLoading: false, error: e.toString());
+    }
+    notifyListeners();
+  }
 }

@@ -157,6 +157,7 @@ class OrderCreatePage extends StatelessWidget {
 
                     final success = await context.read<OrderProvider>().createOrder(
                       storeId: storeId,
+                      reviewContractAgreed: cartProvider.reviewContractAgreed,
                       storeRewardAmount: storeRewardAmount,
                       items: orderItems,
                     );
