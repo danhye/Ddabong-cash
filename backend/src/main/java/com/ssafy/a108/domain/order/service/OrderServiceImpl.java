@@ -1,5 +1,6 @@
 package com.ssafy.a108.domain.order.service;
 
+import com.ssafy.a108.domain.blockchain.service.BlockchainService;
 import com.ssafy.a108.domain.order.dto.request.CreateOrderRequest;
 import com.ssafy.a108.domain.order.dto.request.OrderItemRequest;
 import com.ssafy.a108.domain.order.dto.request.UpdateOrderStatusRequest;
@@ -22,6 +23,12 @@ import com.ssafy.a108.domain.store.repository.MenuRepository;
 import com.ssafy.a108.domain.store.repository.StoreRepository;
 import com.ssafy.a108.domain.user.entity.Customer;
 import com.ssafy.a108.domain.user.repository.CustomerRepository;
+import com.ssafy.a108.domain.wallet.entity.TxDirection;
+import com.ssafy.a108.domain.wallet.entity.Wallet;
+import com.ssafy.a108.domain.wallet.entity.WalletTransaction;
+import com.ssafy.a108.domain.wallet.entity.WalletTxType;
+import com.ssafy.a108.domain.wallet.repository.WalletRepository;
+import com.ssafy.a108.domain.wallet.repository.WalletTransactionRepository;
 import com.ssafy.a108.global.client.SsafyApiClient;
 import com.ssafy.a108.global.config.SsafyApiProperties;
 import com.ssafy.a108.global.error.BusinessException;
@@ -55,6 +62,9 @@ public class OrderServiceImpl implements OrderService {
     private final SettlementRepository settlementRepository;
     private final SsafyApiClient ssafyApiClient;
     private final SsafyApiProperties ssafyApiProperties;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+    private final BlockchainService blockchainService;
 
     // 주문 생성
     @Override
@@ -169,9 +179,28 @@ public class OrderServiceImpl implements OrderService {
                         "DDABONG 주문" + order.getOrderId() + "입금"
                 );
 
-                // 2. 플랫폼 지갑 토큰 생성
+                // 2. 블록체인 - 플랫폼 지갑으로 RVT 토큰 전송
+                blockchainService.transferRewardToken(
+                        ssafyApiProperties.getPlatformWallet(),
+                        order.getRewardPool()
+                );
+
+                // 3. DB 플랫폼 지갑 balance 업데이트
+                Wallet platformWallet = walletRepository
+                        .findById(ssafyApiProperties.getPlatformWalletId())
+                        .orElseThrow(() -> new BusinessException(
+                                ErrorCode.WALLET_NOT_FOUND));
+                platformWallet.increaseBalance(order.getRewardPool());
 
                 // 3. wallet_transactions 생성
+                WalletTransaction walletTx = WalletTransaction.builder()
+                        .wallet(platformWallet)
+                        .walletTxType(WalletTxType.FUND)
+                        .txDirection(TxDirection.IN)
+                        .txAmount(order.getRewardPool())
+                        .referenceId(order.getOrderId())
+                        .build();
+                walletTransactionRepository.save(walletTx);
 
             } else { // 동의하지 않았다면
                 // 1. 플랫폼 계좌에 전액 입금
