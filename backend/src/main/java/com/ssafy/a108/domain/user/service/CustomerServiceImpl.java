@@ -18,6 +18,7 @@ import com.ssafy.a108.domain.wallet.entity.WalletType;
 import com.ssafy.a108.domain.wallet.repository.WalletRepository;
 import com.ssafy.a108.global.auth.JwtProperties;
 import com.ssafy.a108.global.auth.JwtProvider;
+import com.ssafy.a108.global.common.util.AesEncryptor;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import com.ssafy.a108.infra.redis.RedisRepository;
@@ -25,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.web3j.crypto.ECKeyPair;
+import org.web3j.crypto.Keys;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +41,7 @@ public class CustomerServiceImpl implements CustomerService{
     private final JwtProperties jwtProperties;
 
     private static final String ROLE_CUSTOMER = "CUSTOMER";
+    private final AesEncryptor aesEncryptor;
 
     /* 소비자 회원가입 */
     @Transactional
@@ -72,10 +76,15 @@ public class CustomerServiceImpl implements CustomerService{
                 .build();
         customerRepository.save(customer);
 
-        // 5. Wallet 생성 (임시 주소 - 추후 블록체인 연동 시 교체)
+        // 5. Wallet 생성 (개인키 AES 암호화 저장)
+        String[] walletInfo = generateWalletWithKey();
+        String walletAddress = walletInfo[0];
+        String encryptedPrivateKey = walletInfo[1];
+
         Wallet wallet = Wallet.builder()
                 .walletType(WalletType.CUSTOMER)
-                .walletAddress("0x" + user.getUserId())
+                .walletAddress(walletAddress)
+                .encryptedPrivateKey(encryptedPrivateKey)
                 .user(user)
                 .build();
         walletRepository.save(wallet);
@@ -231,4 +240,19 @@ public class CustomerServiceImpl implements CustomerService{
         redisRepository.delete("role:" + userId);
     }
 
+    // 지갑 주소 + 개인키 생성
+    private String[] generateWalletWithKey() {
+        try {
+            ECKeyPair keyPair = Keys.createEcKeyPair();
+            String address = "0x" + Keys.getAddress(keyPair);
+
+            // 개인키 16진수 변환 후 AES 암호화
+            String privateKeyHex = keyPair.getPrivateKey().toString(16);
+            String encryptedPrivateKey = aesEncryptor.encrypt(privateKeyHex);
+
+            return new String[]{address, encryptedPrivateKey};
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+    }
 }
