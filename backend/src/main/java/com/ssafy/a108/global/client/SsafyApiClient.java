@@ -173,4 +173,40 @@ public class SsafyApiClient {
         Map<String, Object> rec = (Map<String, Object>) response.get("REC");
         return (List<Map<String, Object>>) rec.get("list");
     }
+
+    // 계좌 잔액 조회
+    public Long getAccountBalance(String accountNo, String userKey) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", createHeader(
+                "inquireDemandDepositAccountBalance", userKey));
+        body.put("accountNo", accountNo);
+
+        Map<String, Object> response = post(
+                "/edu/demandDeposit/inquireDemandDepositAccountBalance",
+                body);
+
+        Map<String, Object> rec = (Map<String, Object>) response.get("REC");
+        return Long.parseLong((String) rec.get("accountBalance"));
+    }
+
+    // 계좌 거래내역 조회
+    public Map<String, Object> getAccountTransactions(
+            String accountNo, String userKey,
+            String startDate, String endDate) {
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("Header", createHeader(
+                "inquireTransactionHistoryList", userKey));
+        body.put("accountNo", accountNo);
+        body.put("startDate", startDate);
+        body.put("endDate", endDate);
+        body.put("transactionType", "A");
+        body.put("orderByType", "DESC");
+
+        Map<String, Object> response = post(
+                "/edu/demandDeposit/inquireTransactionHistoryList",
+                body);
+
+        return (Map<String, Object>) response.get("REC");
+    }
 }
