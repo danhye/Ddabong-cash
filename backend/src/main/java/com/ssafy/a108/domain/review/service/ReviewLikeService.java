@@ -30,6 +30,7 @@ import com.ssafy.a108.domain.wallet.repository.WalletTransactionRepository;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import com.ssafy.a108.infra.redis.RedisService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class ReviewLikeService {
 
     private static final Duration LOCK_TTL = Duration.ofSeconds(10);
@@ -82,6 +84,12 @@ public class ReviewLikeService {
     @Transactional
     public ReviewLikeResponse createReviewLike(Integer customerId, Integer reviewId,
                                                Integer orderId, String idempotencyKey) {
+
+        log.info("=== 좋아요 요청 ===");
+        log.info("customerId: {}", customerId);
+        log.info("reviewId: {}", reviewId);
+        log.info("orderId: {}", orderId);
+
         idempotencyService.validateAndReserve(idempotencyKey, IdempotencyRequestType.REWARD_PAY);
         String lockKey = LOCK_PREFIX + orderId;
         String lockValue = UUID.randomUUID().toString();
@@ -98,6 +106,10 @@ public class ReviewLikeService {
 
             Order reviewOrder = review.getOrder();
             Integer reviewerId = reviewOrder.getCustomer().getCustomerId();
+
+            log.info("리뷰 작성자 customerId: {}", reviewerId);
+            log.info("좋아요 누른 customerId: {}", customerId);
+
             if (reviewerId.equals(customerId)) {
                 throw new BusinessException(ErrorCode.SELF_LIKE_NOT_ALLOWED);
             }
