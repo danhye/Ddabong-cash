@@ -49,7 +49,7 @@ class AiAnalysisProvider extends ChangeNotifier {
       print('AiAnalysisProvider: No analysis found or error for storeId $storeId');
       _state = _state.copyWith(
         isLoading: false,
-        errorMessage: '해당 가게의 AI 분석 리포트가 아직 생성되지 않았습니다.',
+        errorMessage: '분석할 리뷰가 부족합니다',
       );
     }
     notifyListeners();

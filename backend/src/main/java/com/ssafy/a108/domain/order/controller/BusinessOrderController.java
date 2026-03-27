@@ -4,6 +4,7 @@ import com.ssafy.a108.domain.order.dto.request.CancelOrderRequest;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
 import com.ssafy.a108.domain.order.dto.response.CancelOrderResponse;
+import com.ssafy.a108.domain.order.dto.response.ConfirmOrderResponse;
 import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.service.BusinessOrderService;
 import com.ssafy.a108.global.auth.SecurityUtils;
@@ -25,8 +26,8 @@ public class BusinessOrderController {
 
     @Operation(summary = "점주 주문 목록 조회", description = "가게별 주문 목록을 페이지네이션으로 조회합니다.")
     @GetMapping("/orders")
-    public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
-            @Parameter(description = "가게 ID", required = true) @RequestParam Integer storeId,
+public ResponseEntity<ApiResponse<BusinessOrderListResponse>> getBusinessOrders(
+            @Parameter(description = "가게 ID", required = false) @RequestParam(required = false) Integer storeId,
             @Parameter(description = "주문 상태 (CREATED, DELIVERED, CANCELLED). 생략 시 전체 조회") @RequestParam(required = false) String status,
             @Parameter(description = "페이지 번호 (0부터 시작)") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "페이지 크기") @RequestParam(defaultValue = "20") int size
@@ -45,6 +46,16 @@ public class BusinessOrderController {
         Integer businessId = SecurityUtils.getCurrentUserId();
         BusinessOrderDetailResponse response = businessOrderService.getOrderDetail(businessId, orderId);
         return ResponseEntity.ok(ApiResponse.success("주문 상세 조회 성공", response));
+    }
+
+    @Operation(summary = "주문 확정 처리", description = "주문 상태를 CREATED → CONFIRMED로 변경합니다.")
+    @PatchMapping("/orders/{orderId}/confirm")
+    public ResponseEntity<ApiResponse<ConfirmOrderResponse>> confirmOrder(
+            @Parameter(description = "주문 ID", required = true) @PathVariable Integer orderId
+    ) {
+        Integer businessId = SecurityUtils.getCurrentUserId();
+        ConfirmOrderResponse response = businessOrderService.confirmOrder(businessId, orderId);
+        return ResponseEntity.ok(ApiResponse.success("주문이 확정되었습니다.", response));
     }
 
     @Operation(

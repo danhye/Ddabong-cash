@@ -18,6 +18,9 @@ public class CreateOrderRequest {
     @NotNull(message = "리뷰 이벤트 동의 여부는 필수입니다.")
     private Boolean reviewContractAgreed;
 
+    @NotNull(message = "가게 보상 금액은 필수입니다.")
+    private Integer storeRewardAmount;
+
     @NotEmpty(message = "주문 메뉴는 1개 이상이어야 합니다.")
     @Valid
     private List<OrderItemRequest> orderItems;

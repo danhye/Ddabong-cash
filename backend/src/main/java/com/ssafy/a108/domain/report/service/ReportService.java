@@ -111,40 +111,62 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-        public ConsumerAnalysisResponse getConsumerAnalysis(Integer storeId) {
-        StoreAiReport report = getLatestReportEntity(storeId);
-        Map<String, Object> consumerReport = ownerlessMap(report.getConsumerReport());
-
-        return ConsumerAnalysisResponse.builder()
-                .overallSummary(toStringValue(consumerReport.get("overallSummary")))
-                .topPositiveTags(extractPositiveTags(consumerReport.get("topPositiveTags")))
-                .situationTags(extractStringList(consumerReport.get("situationTags")))
-                .build();
+    public ConsumerAnalysisResponse getConsumerAnalysis(Integer storeId) {
+        return storeAiReportRepository.findTopByStore_StoreIdOrderByCreatedAtDesc(storeId)
+                .map(report -> {
+                    Map<String, Object> consumerReport = ownerlessMap(report.getConsumerReport());
+                    return ConsumerAnalysisResponse.builder()
+                            .overallSummary(toStringValue(consumerReport.get("overallSummary")))
+                            .topPositiveTags(extractPositiveTags(consumerReport.get("topPositiveTags")))
+                            .situationTags(extractStringList(consumerReport.get("situationTags")))
+                            .build();
+                })
+                .orElseGet(() -> ConsumerAnalysisResponse.builder()
+                        .overallSummary("")
+                        .topPositiveTags(List.of())
+                        .situationTags(List.of())
+                        .build());
     }
 
     @Transactional(readOnly = true)
     public OwnerAnalysisResponse getOwnerAnalysis(Integer storeId, Integer userId, String role) {
         validateOwnerAccess(storeId, userId, role);
 
-        StoreAiReport report = getLatestReportEntity(storeId);
-        Map<String, Object> ownerReport = ownerlessMap(report.getOwnerReport());
-        Map<String, Object> balanceData = asMap(ownerReport.get("balanceData"));
-        Map<String, Object> aiInsight = asMap(ownerReport.get("aiInsight"));
+        return storeAiReportRepository.findTopByStore_StoreIdOrderByCreatedAtDesc(storeId)
+                .map(report -> {
+                    Map<String, Object> ownerReport = ownerlessMap(report.getOwnerReport());
+                    Map<String, Object> balanceData = asMap(ownerReport.get("balanceData"));
+                    Map<String, Object> aiInsight = asMap(ownerReport.get("aiInsight"));
 
-        return OwnerAnalysisResponse.builder()
-                .totalReviews(report.getReviewCount())
-                .analysisMode(report.getAnalysisMode())
-                .balanceData(OwnerBalanceDataResponse.builder()
-                        .radarLabels(extractStringList(balanceData.get("radarLabels")))
-                        .radarScores(toPositiveScores(balanceData.get("negativeRatePercents")))
-                        .mentionCounts(extractIntegerList(balanceData.get("mentionReviewCounts")))
-                        .build())
-                .aiInsight(OwnerAiInsightResponse.builder()
-                        .summaryText(toStringValue(aiInsight.get("summaryText")))
-                        .lowMentionTips(extractStringList(aiInsight.get("lowMentionTips")))
-                        .improvementPoints(extractStringList(aiInsight.get("improvementPoints")))
-                        .build())
-                .build();
+                    return OwnerAnalysisResponse.builder()
+                            .totalReviews(report.getReviewCount())
+                            .analysisMode(report.getAnalysisMode())
+                            .balanceData(OwnerBalanceDataResponse.builder()
+                                    .radarLabels(extractStringList(balanceData.get("radarLabels")))
+                                    .radarScores(toPositiveScores(balanceData.get("negativeRatePercents")))
+                                    .mentionCounts(extractIntegerList(balanceData.get("mentionReviewCounts")))
+                                    .build())
+                            .aiInsight(OwnerAiInsightResponse.builder()
+                                    .summaryText(toStringValue(aiInsight.get("summaryText")))
+                                    .lowMentionTips(extractStringList(aiInsight.get("lowMentionTips")))
+                                    .improvementPoints(extractStringList(aiInsight.get("improvementPoints")))
+                                    .build())
+                            .build();
+                })
+                .orElseGet(() -> OwnerAnalysisResponse.builder()
+                        .totalReviews(0)
+                        .analysisMode(StoreAnalysisMode.LIGHT)
+                        .balanceData(OwnerBalanceDataResponse.builder()
+                                .radarLabels(List.of())
+                                .radarScores(List.of())
+                                .mentionCounts(List.of())
+                                .build())
+                        .aiInsight(OwnerAiInsightResponse.builder()
+                                .summaryText("아직 분석된 리뷰가 없습니다.")
+                                .lowMentionTips(List.of())
+                                .improvementPoints(List.of())
+                                .build())
+                        .build());
     }
 
     private AiAnalyzeRequest buildAnalyzeRequest(
@@ -182,10 +204,6 @@ public class ReportService {
         return StoreAnalysisMode.LIGHT;
     }
 
-    private StoreAiReport getLatestReportEntity(Integer storeId) {
-        return storeAiReportRepository.findTopByStore_StoreIdOrderByCreatedAtDesc(storeId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.REPORT_NOT_FOUND));
-    }
 
     private void validateOwnerAccess(Integer storeId, Integer userId, String role) {
         if (userId == null || role == null) {

@@ -61,6 +61,11 @@ public class Order extends BaseEntity {
         this.orderStatus = OrderStatus.CREATED;
     }
 
+    // 주문 확정 처리
+    public void confirm() {
+        this.orderStatus = OrderStatus.CONFIRMED;
+    }
+
     // 배달 완료 처리
     public void deliver() {
         this.orderStatus = OrderStatus.DELIVERED;

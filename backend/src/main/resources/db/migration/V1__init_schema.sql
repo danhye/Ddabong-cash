@@ -213,7 +213,7 @@ CREATE TABLE orders (
 );
 
 COMMENT ON COLUMN orders.order_amount           IS '주문총액(원 단위)';
-COMMENT ON COLUMN orders.order_status           IS '주문상태 (CREATED, DELIVERED, CANCELLED)';
+COMMENT ON COLUMN orders.order_status           IS '주문상태 (CREATED, CONFIRMED, DELIVERED, CANCELLED)';
 COMMENT ON COLUMN orders.review_contract_agreed IS '리뷰이벤트 동의 여부';
 COMMENT ON COLUMN orders.delivered_at           IS '배달완료시각';
 COMMENT ON COLUMN orders.reward_pool            IS '주문시점에 확정된 보상금 (like_quota * store_reward_amount)';

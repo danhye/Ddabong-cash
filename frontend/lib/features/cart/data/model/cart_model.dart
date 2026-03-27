@@ -4,6 +4,7 @@ class CartItem {
   final int price;
   final int storeId;
   final String storeName;
+  final int storeRewardAmount;
   int quantity;
 
   CartItem({
@@ -12,6 +13,7 @@ class CartItem {
     required this.price,
     required this.storeId,
     required this.storeName,
+    required this.storeRewardAmount,
     this.quantity = 1,
   });
 

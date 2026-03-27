@@ -11,6 +11,8 @@ import 'package:flutter_application_1/features/review/presentation/provider/revi
 import 'package:flutter_application_1/features/store/presentation/provider/ai_analysis_provider.dart';
 import 'package:flutter_application_1/features/store/presentation/widget/ai_review_insight_card.dart';
 import 'package:flutter_application_1/features/review/presentation/widget/review_menu_info.dart';
+import 'package:flutter_application_1/shared/widgets/full_page_image_viewer.dart';
+import 'package:flutter_application_1/features/review/data/model/review_model.dart';
 
 class StoreDetailPage extends StatefulWidget {
   const StoreDetailPage({super.key});
@@ -47,6 +49,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
       price: menu.price,
       storeId: store.storeId,
       storeName: store.storeName,
+      storeRewardAmount: store.storeRewardAmount,
     ));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${menu.menuName}가 장바구니에 담겼습니다.'), duration: const Duration(seconds: 1)),
@@ -220,14 +223,35 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 12),
-                                                Container(
-                                                  width: 64,
-                                                  height: 64,
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.grey[100],
-                                                    borderRadius: BorderRadius.circular(8),
+                                                GestureDetector(
+                                                  onTap: () {
+                                                    if (review.images.isNotEmpty) {
+                                                      Navigator.push(
+                                                        context,
+                                                        MaterialPageRoute(
+                                                          builder: (context) => FullPageImageViewer(
+                                                            images: review.images,
+                                                            initialIndex: 0,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                                  child: Container(
+                                                    width: 64,
+                                                    height: 64,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.grey[100],
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      image: review.images.isNotEmpty
+                                                          ? DecorationImage(
+                                                              image: NetworkImage(review.images.first),
+                                                              fit: BoxFit.cover,
+                                                            )
+                                                          : null,
+                                                    ),
+                                                    child: review.images.isEmpty ? const Icon(Icons.fastfood, color: Colors.black26) : null,
                                                   ),
-                                                  child: const Icon(Icons.fastfood, color: Colors.black26),
                                                 ),
                                               ],
                                             ),

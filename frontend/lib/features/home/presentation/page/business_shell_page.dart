@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/features/profile/presentation/page/business_profile_page.dart';
+import 'package:flutter_application_1/features/order/presentation/page/business_order_history_page.dart';
 
 class BusinessShellPage extends StatefulWidget {
   const BusinessShellPage({super.key});
@@ -16,7 +17,7 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
 
   final pages = [
     const Center(child: Text('매장 관리 (준비 중)')),
-    const Center(child: Text('주문 접수 (준비 중)')),
+    const BusinessOrderHistoryPage(),
     const Center(child: Text('정산 관리 (준비 중)')),
     const BusinessProfilePage(),
   ];

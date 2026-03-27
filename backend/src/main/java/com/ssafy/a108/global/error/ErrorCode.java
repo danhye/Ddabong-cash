@@ -79,9 +79,9 @@ public enum ErrorCode {
     DUPLICATE_REQUEST(HttpStatus.CONFLICT, "DUPLICATE_REQUEST", "Duplicate request."),
 
     // AI
-    NO_REVIEWS(HttpStatus.BAD_REQUEST, "NO_REVIEWS", "리뷰가 없습니다."),
+    NO_REVIEWS(HttpStatus.BAD_REQUEST, "NO_REVIEWS", "분석할 리뷰가 부족합니다."),
     ANALYSIS_IN_PROGRESS(HttpStatus.CONFLICT, "ANALYSIS_IN_PROGRESS", "분석이 진행 중입니다."),
-    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "리포트를 찾을 수 없습니다."),
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "분석할 리뷰가 부족합니다."),
     ANALYSIS_NOT_FOUND(HttpStatus.NOT_FOUND, "ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없습니다.");
 
     private final HttpStatus httpStatus;

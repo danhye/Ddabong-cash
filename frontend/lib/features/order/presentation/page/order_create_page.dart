@@ -10,6 +10,7 @@ import 'package:flutter_application_1/features/order/presentation/widget/order_s
 
 import 'package:flutter_application_1/features/cart/presentation/provider/cart_provider.dart';
 import 'package:flutter_application_1/features/cart/data/model/cart_model.dart';
+import 'package:flutter_application_1/features/order/presentation/provider/order_provider.dart';
 
 class OrderCreatePage extends StatelessWidget {
   const OrderCreatePage({super.key});
@@ -26,7 +27,11 @@ class OrderCreatePage extends StatelessWidget {
         final itemsPrice = cartProvider.totalAmount;
         const deliveryFee = 2000;
         final totalPrice = itemsPrice + (itemsPrice > 0 ? deliveryFee : 0);
-        final expectedReward = (itemsPrice * 0.1).toInt(); // Example: 10% reward
+        
+        // Calculate reward based on store's actual reward amount
+        final storeRewardAmount = cartItems.isNotEmpty ? cartItems.first.storeRewardAmount : 0;
+        final likeQuota = itemsPrice ~/ 10000;
+        final expectedReward = likeQuota * storeRewardAmount;
 
         return Scaffold(
           appBar: AppBar(title: const Text('주문하기')),
@@ -140,8 +145,37 @@ class OrderCreatePage extends StatelessWidget {
                 const SizedBox(height: 12),
                 CommonButton(
                   label: itemsPrice > 0 ? '${_formatPrice(totalPrice)} 결제하기' : '장바구니가 비어있습니다',
-                  onPressed: itemsPrice > 0 ? () {
-                    // TODO: Implement payment logic
+                  isLoading: Provider.of<OrderProvider>(context).state.isLoading,
+                  onPressed: itemsPrice > 0 ? () async {
+                    final storeId = cartProvider.currentStoreId;
+                    if (storeId == null) return;
+
+                    final orderItems = cartItems.map((item) => {
+                      'menuId': item.menuId,
+                      'quantity': item.quantity,
+                    }).toList();
+
+                    final success = await context.read<OrderProvider>().createOrder(
+                      storeId: storeId,
+                      storeRewardAmount: storeRewardAmount,
+                      items: orderItems,
+                    );
+
+                    if (success) {
+                      cartProvider.clearCart();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('주문이 완료되었습니다!')),
+                        );
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      }
+                    } else {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('주문에 실패했습니다. 다시 시도해 주세요.')),
+                        );
+                      }
+                    }
                   } : null,
                 ),
               ],

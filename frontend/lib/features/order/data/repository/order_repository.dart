@@ -50,4 +50,32 @@ class OrderRepository {
       return null;
     }
   }
+
+  Future<bool> createOrder({
+    required int storeId,
+    required bool reviewContractAgreed,
+    required int storeRewardAmount,
+    required List<Map<String, dynamic>> orderItems,
+  }) async {
+    try {
+      final response = await _dio.post('/api/orders', data: {
+        'storeId': storeId,
+        'reviewContractAgreed': reviewContractAgreed,
+        'storeRewardAmount': storeRewardAmount,
+        'orderItems': orderItems,
+      });
+
+      final dynamic responseData = response.data;
+      Map<String, dynamic> json;
+      if (responseData is String) {
+        json = jsonDecode(responseData);
+      } else {
+        json = responseData as Map<String, dynamic>;
+      }
+
+      return response.statusCode == 201 || (response.statusCode == 200 && json['code'] == 'SUCCESS');
+    } catch (e) {
+      return false;
+    }
+  }
 }

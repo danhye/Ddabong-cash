@@ -27,14 +27,14 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             """)
     Optional<Review> findDetailByReviewId(@Param("reviewId") Integer reviewId);
 
-    @EntityGraph(attributePaths = { "order", "order.store" })
+    @EntityGraph(attributePaths = { "order", "order.store", "images" })
     Page<Review> findByOrder_Customer_CustomerId(Integer customerId, Pageable pageable);
 
-    @EntityGraph(attributePaths = { "order", "order.store" })
+    @EntityGraph(attributePaths = { "order", "order.store", "images" })
     Page<Review> findByOrder_Customer_CustomerIdAndReviewContentNot(Integer customerId, String reviewContent,
             Pageable pageable);
 
-    @EntityGraph(attributePaths = { "order", "order.store", "order.customer" })
+    @EntityGraph(attributePaths = { "order", "order.store", "order.customer", "images" })
     Page<Review> findByOrder_Store_StoreId(Integer storeId, Pageable pageable);
 
     @Query("""

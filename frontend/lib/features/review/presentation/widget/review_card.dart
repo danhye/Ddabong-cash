@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../shared/widgets/full_page_image_viewer.dart';
 import 'review_like_button.dart';
 
 class ReviewCard extends StatelessWidget {
   const ReviewCard({
     super.key,
-    required this.nickname,
+    this.nickname = '사용자',
     required this.date,
     required this.content,
     required this.rewardLabel,
-    this.imageCount = 0,
+    this.images = const [],
     required this.orderedMenu,
     this.likeRewardStatus = '좋아요 보상 지급 가능',
     this.onTap,
@@ -20,7 +21,7 @@ class ReviewCard extends StatelessWidget {
   final String date;
   final String content;
   final String rewardLabel;
-  final int imageCount;
+  final List<String> images;
   final Widget orderedMenu;
   final String likeRewardStatus;
   final VoidCallback? onTap;
@@ -51,6 +52,8 @@ class ReviewCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Hidden reward label as it's now used for rating below
+                  /*
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
@@ -66,29 +69,45 @@ class ReviewCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  */
                 ],
               ),
               const SizedBox(height: 12),
-              const Text('⭐ 5.0'),
-              const SizedBox(height: 12),
-              if (imageCount > 0) ...[
+              Text(rewardLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+              if (images.isNotEmpty) ...[
                 SizedBox(
-                  height: 80,
+                  height: 100,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: imageCount,
+                    itemCount: images.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
-                      return Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey[300]!),
-                        ),
-                        child: Center(
-                          child: Icon(Icons.image_outlined, color: Colors.grey[400]),
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => FullPageImageViewer(
+                                images: images,
+                                initialIndex: index,
+                              ),
+                            ),
+                          );
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            images[index],
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              width: 100,
+                              height: 100,
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                            ),
+                          ),
                         ),
                       );
                     },

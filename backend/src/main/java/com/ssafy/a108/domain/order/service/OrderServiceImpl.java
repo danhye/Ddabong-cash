@@ -99,7 +99,7 @@ public class OrderServiceImpl implements OrderService {
         // likeQuota, rewardPool 계산
         short likeQuota = (short) Math.floor(totalAmount / 10000.0);
         int rewardPool = (totalAmount >= 10000)
-                ? (likeQuota * store.getStoreRewardAmount()) : 0;
+                ? (likeQuota * request.getStoreRewardAmount()) : 0;
 
         // Order 저장
         Order order = Order.builder()
@@ -142,7 +142,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
         }
 
-        // DELIVERED 또는 CANCELLED만 허용
+        // DELIVERED, CANCELLED 또는 CONFIRMED만 허용
         OrderStatus newStatus;
         try {
             newStatus = OrderStatus.valueOf(request.getOrderStatus());
@@ -151,11 +151,16 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (newStatus != OrderStatus.DELIVERED
-                && newStatus != OrderStatus.CANCELLED) {
+                && newStatus != OrderStatus.CANCELLED
+                && newStatus != OrderStatus.CONFIRMED) {
             throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION);
         }
 
         if (newStatus == OrderStatus.DELIVERED) {
+            // CONFIRMED 상태에서만 배달 완료 가능 (비즈니스 로직 일관성)
+            if (order.getOrderStatus() != OrderStatus.CONFIRMED) {
+                throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION, "주문 확정 후에만 배달 완료가 가능합니다.");
+            }
             order.deliver();
             // 리뷰 이벤트 동의 여부에 따라
             if(Boolean.TRUE.equals(order.getReviewContractAgreed())) { // 동의했다면

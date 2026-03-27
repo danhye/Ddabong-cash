@@ -4,6 +4,7 @@ import com.ssafy.a108.domain.order.dto.request.CancelOrderRequest;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderDetailResponse;
 import com.ssafy.a108.domain.order.dto.response.BusinessOrderListResponse;
 import com.ssafy.a108.domain.order.dto.response.CancelOrderResponse;
+import com.ssafy.a108.domain.order.dto.response.ConfirmOrderResponse;
 import com.ssafy.a108.domain.order.dto.response.DeliverOrderResponse;
 import com.ssafy.a108.domain.order.entity.Order;
 import com.ssafy.a108.domain.order.entity.OrderItem;
@@ -45,11 +46,13 @@ public class BusinessOrderService {
             int page,
             int size
     ) {
-        Store store = storeRepository.findByStoreId(storeId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
+        if (storeId != null) {
+            Store store = storeRepository.findByStoreId(storeId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
 
-        if (!store.getBusiness().getBusinessId().equals(businessId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
+            if (!store.getBusiness().getBusinessId().equals(businessId)) {
+                throw new BusinessException(ErrorCode.FORBIDDEN);
+            }
         }
 
         OrderStatus orderStatus = null;
@@ -160,6 +163,29 @@ public class BusinessOrderService {
     }
 
     @Transactional
+    public ConfirmOrderResponse confirmOrder(Integer businessId, Integer orderId) {
+        Order order = orderRepository.findByOrderIdWithDetails(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+        if (!order.getStore().getBusiness().getBusinessId().equals(businessId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+
+        if (order.getOrderStatus() != OrderStatus.CREATED) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "주문 확정할 수 없는 상태입니다. 현재 상태: " + order.getOrderStatus().name());
+        }
+
+        order.confirm();
+
+        return ConfirmOrderResponse.builder()
+                .orderId(order.getOrderId())
+                .orderStatus(order.getOrderStatus().name())
+                .updatedAt(LocalDateTime.now())
+                .build();
+    }
+
+    @Transactional
     public DeliverOrderResponse deliverOrder(Integer businessId, Integer orderId) {
         Order order = orderRepository.findByOrderIdWithDetails(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
@@ -169,10 +195,10 @@ public class BusinessOrderService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        // CREATED 상태인지 검증 (400)
-        if (order.getOrderStatus() != OrderStatus.CREATED) {
+        // CONFIRMED 상태인지 검증 (주문 확정 후에만 배달 완료 가능)
+        if (order.getOrderStatus() != OrderStatus.CONFIRMED) {
             throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "배달 완료 처리할 수 없는 주문 상태입니다. 현재 상태: " + order.getOrderStatus().name());
+                    "배달 완료 처리할 수 없는 주문 상태입니다. 주문 확정(CONFIRMED) 후에만 가능합니다. 현재 상태: " + order.getOrderStatus().name());
         }
 
         // 이미 settlement가 존재하는지 검증 (409 — 중복 요청 방지)
@@ -180,7 +206,7 @@ public class BusinessOrderService {
             throw new BusinessException(ErrorCode.DUPLICATE_REQUEST, "이미 완료 처리된 주문입니다.");
         }
 
-        // 주문 상태 변경: CREATED → DELIVERED, delivered_at 기록
+        // 주문 상태 변경: CONFIRMED → DELIVERED, delivered_at 기록
         order.deliver();
 
         // settlement 생성
@@ -218,13 +244,13 @@ public class BusinessOrderService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        // CREATED 상태인지 검증 (400)
-        if (order.getOrderStatus() != OrderStatus.CREATED) {
+        // CREATED 또는 CONFIRMED 상태인지 검증
+        if (order.getOrderStatus() != OrderStatus.CREATED && order.getOrderStatus() != OrderStatus.CONFIRMED) {
             throw new BusinessException(ErrorCode.INVALID_STATUS_TRANSITION,
                     "취소할 수 없는 주문 상태입니다. 현재 상태: " + order.getOrderStatus().name());
         }
 
-        // 주문 상태 변경: CREATED → CANCELLED
+        // 주문 상태 변경: CREATED/CONFIRMED → CANCELLED
         order.cancel();
         // @LastModifiedDate는 flush 시점에 갱신되므로 현재 시각으로 응답
         LocalDateTime cancelledAt = LocalDateTime.now();

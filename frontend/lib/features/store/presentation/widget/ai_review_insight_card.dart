@@ -52,26 +52,49 @@ class _AiReviewInsightCardState extends State<AiReviewInsightCard> {
 
         if (aiState.analysis == null || (aiState.analysis!.overallSummary.isEmpty && aiState.analysis!.topPositiveTags.isEmpty)) {
           if (aiState.errorMessage != null) {
+            final bool isInsufficientReviews = aiState.errorMessage == '분석할 리뷰가 부족합니다';
+            
             return Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.red[50],
-                borderRadius: BorderRadius.circular(16),
+                color: isInsufficientReviews ? Colors.grey[50] : Colors.red[50],
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: isInsufficientReviews ? Colors.black12 : Colors.red.withOpacity(0.2)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  const Text('AI 분석 로드 실패', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
-                  const SizedBox(height: 4),
-                  Text(
-                    aiState.errorMessage!,
-                    style: TextStyle(color: Colors.red[700], fontSize: 13),
+                  Icon(
+                    isInsufficientReviews ? Icons.info_outline : Icons.error_outline,
+                    color: isInsufficientReviews ? Colors.grey : Colors.red,
                   ),
-                  TextButton(
-                    onPressed: () => aiProvider.fetchAnalysis(widget.storeId),
-                    child: const Text('다시 시도'),
-                  )
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isInsufficientReviews ? '분석할 리뷰가 부족합니다' : 'AI 분석 로드 실패',
+                          style: TextStyle(
+                            color: isInsufficientReviews ? Colors.grey : Colors.red,
+                            fontWeight: isInsufficientReviews ? FontWeight.normal : FontWeight.bold,
+                          ),
+                        ),
+                        if (!isInsufficientReviews) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            aiState.errorMessage!,
+                            style: TextStyle(color: Colors.red[700], fontSize: 13),
+                          ),
+                          TextButton(
+                            onPressed: () => aiProvider.fetchAnalysis(widget.storeId),
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                            child: const Text('다시 시도'),
+                          )
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );
@@ -93,7 +116,7 @@ class _AiReviewInsightCardState extends State<AiReviewInsightCard> {
                    SizedBox(width: 8),
                    Expanded(
                      child: Text(
-                       '아직 분석된 리뷰가 없거나 데이터가 부족합니다.',
+                       '분석할 리뷰가 부족합니다',
                        style: TextStyle(color: Colors.grey),
                      ),
                    ),

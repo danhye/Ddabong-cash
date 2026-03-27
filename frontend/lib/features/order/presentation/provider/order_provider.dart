@@ -20,4 +20,29 @@ class OrderProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  Future<bool> createOrder({
+    required int storeId,
+    required int storeRewardAmount,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    _state = _state.copyWith(isLoading: true, error: null);
+    notifyListeners();
+
+    try {
+      final success = await _repository.createOrder(
+        storeId: storeId,
+        reviewContractAgreed: true, // Default to true as per UI description
+        storeRewardAmount: storeRewardAmount,
+        orderItems: items,
+      );
+      _state = _state.copyWith(isLoading: false);
+      notifyListeners();
+      return success;
+    } catch (e) {
+      _state = _state.copyWith(isLoading: false, error: e.toString());
+      notifyListeners();
+      return false;
+    }
+  }
 }
