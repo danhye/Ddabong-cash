@@ -11,7 +11,6 @@ import java.util.Optional;
 
 public interface StoreRepository extends JpaRepository<Store, Integer> {
     Optional<Store> findByStoreId(Integer storeId);
-
     Page<Store> findByStoreOperate(StoreOperate storeOperate, Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("SELECT s FROM Store s WHERE s.storeOperate = :storeOperate AND (s.storeName LIKE %:keyword% OR s.storeCategory LIKE %:keyword%)")

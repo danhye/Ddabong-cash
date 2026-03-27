@@ -250,7 +250,6 @@ public class ReviewService {
                 .size(size)
                 .build();
     }
-
     @Transactional(readOnly = true)
     public ReviewListResponse getStoreReviews(Integer storeId, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));

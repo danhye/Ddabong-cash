@@ -20,9 +20,7 @@ repositories {
 
 dependencies {
 	// Spring Boot Web
-	implementation 'org.springframework.boot:spring-boot-starter-web'
-
-	// Spring Data JPA
+	implementation 'org.springframework.boot:spring-boot-starter-web'	// Spring Data JPA
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
 	// PostgreSQL Driver
@@ -30,6 +28,10 @@ dependencies {
 
 	// Redis
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+	// Web3j
+	implementation 'org.web3j:core:4.10.3'
+	implementation 'org.web3j:contracts:4.10.3'
 
 	// JWT
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -50,11 +52,21 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-database-postgresql'
 
-	// Jackson Java 8 날짜/시간 모듈
+	// Jackson Java 8 Date/Time API
 	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+
+
+	// .env 로드
+	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+
+	// SpringDoc OpenAPI (Swagger UI)
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
 
 	// Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-test'
+	testImplementation 'org.springframework.boot:spring-boot-test-autoconfigure'
+	testImplementation 'org.mockito:mockito-junit-jupiter:5.12.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
 	// Swagger

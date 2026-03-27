@@ -9,21 +9,22 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
 
     // Common
-    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Invalid request."),
-    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Unauthorized."),
-    FORBIDDEN(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden."),
-    NOT_FOUND(HttpStatus.NOT_FOUND, "NOT_FOUND", "Not found."),
-    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", "Internal server error."),
+    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "잘못된 요청입니다."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "FORBIDDEN", "접근 권한이 없습니다."),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "NOT_FOUND", "존재하지 않는 리소스입니다."),
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", "서버 내부 오류가 발생했습니다."),
 
     // User / Auth
-    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Email already exists."),
-    DUPLICATE_BUSINESS_NUMBER(HttpStatus.CONFLICT, "DUPLICATE_BUSINESS_NUMBER", "Business number already exists."),
-    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid credentials."),
-    INACTIVE_ACCOUNT(HttpStatus.FORBIDDEN, "INACTIVE_ACCOUNT", "Inactive account."),
-    ALREADY_INACTIVE(HttpStatus.CONFLICT, "ALREADY_INACTIVE", "Account already inactive."),
-    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found."),
-    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN", "Invalid token."),
-    EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "EXPIRED_TOKEN", "Token expired."),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "이미 사용 중인 이메일입니다."),
+    DUPLICATE_BUSINESS_NUMBER(HttpStatus.CONFLICT, "DUPLICATE_BUSINESS_NUMBER", "이미 등록된 사업자 번호입니다."),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않습니다."),
+    INACTIVE_ACCOUNT(HttpStatus.FORBIDDEN, "INACTIVE_ACCOUNT", "비활성화된 계정입니다."),
+    ALREADY_INACTIVE(HttpStatus.CONFLICT, "ALREADY_INACTIVE", "이미 비활성화된 계정입니다."),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "존재하지 않는 사용자입니다."),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "INVALID_TOKEN", "유효하지 않은 토큰입니다."),
+    EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "EXPIRED_TOKEN", "만료된 토큰입니다."),
+
 
     // Account
     DUPLICATE_ACCOUNT(HttpStatus.CONFLICT, "DUPLICATE_ACCOUNT", "Account already exists."),
@@ -48,40 +49,40 @@ public enum ErrorCode {
     SETTLEMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "아직 정산이 완료되지 않은 주문입니다."),
 
     // Contract
-    CONTRACT_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "Contract not found."),
-    CONTRACT_ALREADY_EXISTS(HttpStatus.CONFLICT, "CONTRACT_ALREADY_EXISTS", "Contract already exists."),
-    NOT_AGREED(HttpStatus.BAD_REQUEST, "NOT_AGREED", "Not agreed."),
-    BLOCKCHAIN_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCKCHAIN_RECORD_NOT_FOUND", "Blockchain record not found."),
+    CONTRACT_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTRACT_NOT_FOUND", "리뷰 계약을 찾을 수 없습니다."),
+    CONTRACT_ALREADY_EXISTS(HttpStatus.CONFLICT, "CONTRACT_ALREADY_EXISTS", "이미 존재하는 리뷰 계약입니다."),
+    NOT_AGREED(HttpStatus.BAD_REQUEST, "NOT_AGREED", "리뷰 이벤트에 동의하지 않은 주문입니다."),
+    BLOCKCHAIN_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "BLOCKCHAIN_RECORD_NOT_FOUND", "블록체인 기록을 찾을 수 없습니다."),
 
     // Review
-    REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "REVIEW_NOT_FOUND", "Review not found."),
-    REVIEW_ALREADY_EXISTS(HttpStatus.CONFLICT, "REVIEW_ALREADY_EXISTS", "Review already exists."),
-    REVIEW_PERIOD_EXPIRED(HttpStatus.CONFLICT, "REVIEW_PERIOD_EXPIRED", "Review period expired."),
-    SELF_LIKE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "SELF_LIKE_NOT_ALLOWED", "Self-like not allowed."),
-    DUPLICATE_LIKE(HttpStatus.CONFLICT, "DUPLICATE_LIKE", "Duplicate like."),
-    LIKE_QUOTA_EXCEEDED(HttpStatus.BAD_REQUEST, "LIKE_QUOTA_EXCEEDED", "Like quota exceeded."),
-    LIKE_PERIOD_EXPIRED(HttpStatus.BAD_REQUEST, "LIKE_PERIOD_EXPIRED", "Like period expired."),
-    DIFFERENT_STORE(HttpStatus.BAD_REQUEST, "DIFFERENT_STORE", "Different store."),
-    INVALID_RATING(HttpStatus.BAD_REQUEST, "INVALID_RATING", "Invalid rating."),
+    REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "REVIEW_NOT_FOUND", "존재하지 않는 리뷰입니다."),
+    REVIEW_ALREADY_EXISTS(HttpStatus.CONFLICT, "REVIEW_ALREADY_EXISTS", "이미 작성된 리뷰가 있습니다."),
+    REVIEW_PERIOD_EXPIRED(HttpStatus.CONFLICT, "REVIEW_PERIOD_EXPIRED", "리뷰 작성 기간이 만료되었습니다."),
+    SELF_LIKE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "SELF_LIKE_NOT_ALLOWED", "본인 리뷰에는 좋아요를 할 수 없습니다."),
+    DUPLICATE_LIKE(HttpStatus.CONFLICT, "DUPLICATE_LIKE", "이미 좋아요한 리뷰입니다."),
+    LIKE_QUOTA_EXCEEDED(HttpStatus.BAD_REQUEST, "LIKE_QUOTA_EXCEEDED", "좋아요 횟수를 초과했습니다."),
+    LIKE_PERIOD_EXPIRED(HttpStatus.BAD_REQUEST, "LIKE_PERIOD_EXPIRED", "좋아요 가능 기간이 만료되었습니다."),
+    DIFFERENT_STORE(HttpStatus.BAD_REQUEST, "DIFFERENT_STORE", "다른 가게의 리뷰에는 좋아요를 할 수 없습니다."),
+    INVALID_RATING(HttpStatus.BAD_REQUEST, "INVALID_RATING", "유효하지 않은 평점입니다."),
 
     // Reward
-    WALLET_NOT_FOUND(HttpStatus.NOT_FOUND, "WALLET_NOT_FOUND", "Wallet not found."),
-    INSUFFICIENT_BALANCE(HttpStatus.BAD_REQUEST, "INSUFFICIENT_BALANCE", "Insufficient balance."),
-    INVALID_AMOUNT(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Invalid amount."),
-    TRANSFER_FAILED(HttpStatus.BAD_GATEWAY, "TRANSFER_FAILED", "Transfer failed."),
-    INVALID_WALLET_ADDRESS(HttpStatus.BAD_REQUEST, "INVALID_WALLET_ADDRESS", "Invalid wallet address."),
-    INVALID_TX_TYPE(HttpStatus.BAD_REQUEST, "INVALID_TX_TYPE", "Invalid transaction type."),
-    INVALID_TX_DIRECTION(HttpStatus.BAD_REQUEST, "INVALID_TX_DIRECTION", "Invalid transaction direction."),
-    INVALID_REWARD_TYPE(HttpStatus.BAD_REQUEST, "INVALID_REWARD_TYPE", "Invalid reward type."),
+    WALLET_NOT_FOUND(HttpStatus.NOT_FOUND, "WALLET_NOT_FOUND", "지갑을 찾을 수 없습니다."),
+    INSUFFICIENT_BALANCE(HttpStatus.BAD_REQUEST, "INSUFFICIENT_BALANCE", "잔액이 부족합니다."),
+    INVALID_AMOUNT(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "유효하지 않은 금액입니다."),
+    TRANSFER_FAILED(HttpStatus.BAD_GATEWAY, "TRANSFER_FAILED", "이체에 실패했습니다."),
+    INVALID_WALLET_ADDRESS(HttpStatus.BAD_REQUEST, "INVALID_WALLET_ADDRESS", "유효하지 않은 지갑 주소입니다."),
+    INVALID_TX_TYPE(HttpStatus.BAD_REQUEST, "INVALID_TX_TYPE", "유효하지 않은 트랜잭션 타입입니다."),
+    INVALID_TX_DIRECTION(HttpStatus.BAD_REQUEST, "INVALID_TX_DIRECTION", "유효하지 않은 트랜잭션 방향입니다."),
+    INVALID_REWARD_TYPE(HttpStatus.BAD_REQUEST, "INVALID_REWARD_TYPE", "유효하지 않은 보상 타입입니다."),
 
     // Idempotency
     DUPLICATE_REQUEST(HttpStatus.CONFLICT, "DUPLICATE_REQUEST", "Duplicate request."),
 
     // AI
-    NO_REVIEWS(HttpStatus.BAD_REQUEST, "NO_REVIEWS", "No reviews."),
-    ANALYSIS_IN_PROGRESS(HttpStatus.CONFLICT, "ANALYSIS_IN_PROGRESS", "Analysis in progress."),
-    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "Report not found."),
-    ANALYSIS_NOT_FOUND(HttpStatus.NOT_FOUND, "ANALYSIS_NOT_FOUND", "Analysis not found.");
+    NO_REVIEWS(HttpStatus.BAD_REQUEST, "NO_REVIEWS", "리뷰가 없습니다."),
+    ANALYSIS_IN_PROGRESS(HttpStatus.CONFLICT, "ANALYSIS_IN_PROGRESS", "분석이 진행 중입니다."),
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "리포트를 찾을 수 없습니다."),
+    ANALYSIS_NOT_FOUND(HttpStatus.NOT_FOUND, "ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

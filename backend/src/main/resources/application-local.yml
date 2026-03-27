@@ -3,7 +3,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/a108
     username: postgres
-    password: ${DB_PASSWORD}
+    password: ssafy
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -16,7 +16,9 @@ spring:
         ddl-auto: update
 
   flyway:
-    enabled: false
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 6
 
   data:
     redis:
@@ -28,6 +30,9 @@ jwt:
   secret: ${JWT_SECRET}
   access-token-expiration: 1800000
   refresh-token-expiration: 1209600000
+
+auth:
+  jwt-filter-enabled: true
 
 encryption:
   aes-secret-key: ${ENCRYPTION_AES_SECRET_KEY}

@@ -30,7 +30,6 @@ public class StoreServiceImpl implements StoreService {
     // 가게 목록 조회
     @Override
     public StoreListResponse getStores(int page, int size, String keyword) {
-
         Pageable pageable = PageRequest.of(
                 page, size, Sort.by(Sort.Direction.DESC, "storeId"));
 
