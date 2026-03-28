@@ -55,16 +55,20 @@ CREATE TABLE business (
                           business_id     INTEGER         NOT NULL,
                           business_number VARCHAR(12)     NOT NULL,
                           owner_name      VARCHAR(100)    NOT NULL,
+                          account_no      VARCHAR(20),
+                          bank_code       VARCHAR(3),
                           created_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
                           updated_at      TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
                           CONSTRAINT PK_BUSINESS PRIMARY KEY (business_id),
                           CONSTRAINT UQ_BUSINESS_NUMBER UNIQUE (business_number),
                           CONSTRAINT FK_USERS_TO_BUSINESS
-                              FOREIGN KEY (business_id) REFERENCES users (user_id)  -- ✅ 수정
+                              FOREIGN KEY (business_id) REFERENCES users (user_id)
 );
 
 COMMENT ON COLUMN business.business_number  IS '사업자등록번호';
 COMMENT ON COLUMN business.owner_name       IS '사업자명';
+COMMENT ON COLUMN business.account_no       IS '계좌번호';
+COMMENT ON COLUMN business.bank_code        IS '은행코드';
 COMMENT ON COLUMN business.created_at       IS '생성시각';
 COMMENT ON COLUMN business.updated_at       IS '수정시각';
 
@@ -358,12 +362,17 @@ COMMENT ON COLUMN exchange_logs.created_at  IS '로그 생성 시각';
 
 -- settlements
 CREATE TABLE settlements (
-                             settlements_id      SERIAL      NOT NULL,
-                             total_reward_pool   INTEGER     NOT NULL,
-                             reward_paid         INTEGER     NOT NULL,
-                             reward_refunded     INTEGER     NOT NULL,
-                             settled_at          TIMESTAMP   NOT NULL    DEFAULT CURRENT_TIMESTAMP,
-                             order_id            INTEGER     NOT NULL,
+                             settlements_id      SERIAL          NOT NULL,
+                             total_reward_pool   INTEGER         NOT NULL,
+                             reward_paid         INTEGER         NOT NULL,
+                             reward_refunded     INTEGER         NOT NULL,
+                             settled_at          TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
+                             account_no          VARCHAR(20),
+                             bank_code           VARCHAR(3),
+                             status              VARCHAR(20),
+                             created_at          TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
+                             updated_at          TIMESTAMP       NOT NULL    DEFAULT CURRENT_TIMESTAMP,
+                             order_id            INTEGER         NOT NULL,
                              CONSTRAINT PK_SETTLEMENTS PRIMARY KEY (settlements_id),
                              CONSTRAINT UQ_SETTLEMENTS_ORDER UNIQUE (order_id),
                              CONSTRAINT FK_ORDERS_TO_SETTLEMENTS
@@ -374,6 +383,11 @@ COMMENT ON COLUMN settlements.total_reward_pool IS '주문 발생시 생성된 �
 COMMENT ON COLUMN settlements.reward_paid       IS 'reward_transactions 합계';
 COMMENT ON COLUMN settlements.reward_refunded   IS '사업자에게 반환되는 보상토큰량';
 COMMENT ON COLUMN settlements.settled_at        IS '사업자 대상 주문보상 정산완료시각';
+COMMENT ON COLUMN settlements.account_no        IS '계좌번호';
+COMMENT ON COLUMN settlements.bank_code         IS '은행코드';
+COMMENT ON COLUMN settlements.status            IS '정산상태';
+COMMENT ON COLUMN settlements.created_at        IS '생성시각';
+COMMENT ON COLUMN settlements.updated_at        IS '수정시각';
 COMMENT ON COLUMN settlements.order_id          IS '주문 하나당 정산 1건';
 
 -- blockchain_transactions
