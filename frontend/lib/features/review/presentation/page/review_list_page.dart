@@ -13,13 +13,39 @@ class ReviewListPage extends StatefulWidget {
 }
 
 class _ReviewListPageState extends State<ReviewListPage> {
+  int? orderId;
+  int? storeId;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final storeId = ModalRoute.of(context)!.settings.arguments as int?;
-      if (storeId != null) {
-        context.read<ReviewProvider>().fetchStoreReviews(storeId);
+      final args = ModalRoute.of(context)!.settings.arguments;
+      print('ReviewListPage Arguments: $args');
+      
+      if (args is int) {
+        storeId = args;
+        print('ReviewListPage: storeId is int: $storeId');
+        context.read<ReviewProvider>().fetchStoreReviews(storeId!);
+      } else if (args is Map) {
+        print('ReviewListPage: args is Map: $args');
+        final rawStoreId = args['storeId'];
+        final rawOrderId = args['orderId'];
+        print('ReviewListPage: rawStoreId: $rawStoreId (${rawStoreId.runtimeType})');
+        print('ReviewListPage: rawOrderId: $rawOrderId (${rawOrderId.runtimeType})');
+
+        if (rawStoreId != null) {
+          storeId = int.tryParse(rawStoreId.toString());
+        }
+        if (rawOrderId != null) {
+          orderId = int.tryParse(rawOrderId.toString());
+        }
+
+        if (storeId != null) {
+          context.read<ReviewProvider>().fetchStoreReviews(storeId!);
+        } else {
+          print('ReviewListPage: storeId is NULL after parsing!');
+        }
       }
     });
   }
@@ -55,6 +81,8 @@ class _ReviewListPageState extends State<ReviewListPage> {
                                 fullList: true,
                               ),
                               images: review.images,
+                              reviewId: review.reviewId,
+                              orderId: orderId, // Pass the orderId used for liking
                               onTap: null,
                             );
                           },

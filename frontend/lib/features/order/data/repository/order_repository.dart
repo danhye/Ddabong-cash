@@ -6,7 +6,7 @@ import '../model/order_model.dart';
 class OrderRepository {
   final Dio _dio = DioProvider.dio;
 
-  Future<List<OrderInfo>> getMyOrders({int page = 0, int size = 20}) async {
+  Future<Map<String, dynamic>?> getMyOrders({int page = 0, int size = 20}) async {
     try {
       final response = await _dio.get('/api/orders/me', queryParameters: {
         'page': page,
@@ -22,12 +22,11 @@ class OrderRepository {
       }
 
       if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
-        final List<dynamic> orderList = json['data']['orders'];
-        return orderList.map((e) => OrderInfo.fromJson(e)).toList();
+        return json['data'];
       }
-      return [];
+      return null;
     } catch (e) {
-      return [];
+      return null;
     }
   }
 

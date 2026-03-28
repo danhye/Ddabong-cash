@@ -2,6 +2,7 @@ package com.ssafy.a108.domain.order.repository;
 
 import com.ssafy.a108.domain.order.entity.Order;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
+import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,4 +40,11 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             where o.orderId = :orderId
             """)
     Optional<Order> findByOrderIdWithDetails(@Param("orderId") Integer orderId);
+
+    @Query("SELECT COALESCE(SUM(o.likeQuota), 0) FROM Order o " +
+           "WHERE o.customer.customerId = :customerId " +
+           "AND o.orderStatus = 'DELIVERED' " +
+           "AND o.reviewContractAgreed = true " +
+           "AND o.deliveredAt >= :minDeliveredAt")
+    Integer sumActiveLikeQuotaByCustomerId(@Param("customerId") Integer customerId, @Param("minDeliveredAt") LocalDateTime minDeliveredAt);
 }

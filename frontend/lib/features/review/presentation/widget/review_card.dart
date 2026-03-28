@@ -14,6 +14,8 @@ class ReviewCard extends StatelessWidget {
     this.images = const [],
     required this.orderedMenu,
     this.likeRewardStatus = '좋아요 보상 지급 가능',
+    this.reviewId,
+    this.orderId,
     this.onTap,
   });
 
@@ -24,6 +26,8 @@ class ReviewCard extends StatelessWidget {
   final List<String> images;
   final Widget orderedMenu;
   final String likeRewardStatus;
+  final int? reviewId;
+  final int? orderId;
   final VoidCallback? onTap;
 
   @override
@@ -130,7 +134,7 @@ class ReviewCard extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const ReviewLikeButton(),
+                  ReviewLikeButton(reviewId: reviewId, orderId: orderId),
                   const Spacer(),
                   Text(
                     likeRewardStatus,

@@ -7,8 +7,8 @@ class ReviewRepository {
   final Dio _dio = DioProvider.dio;
 
   Future<ReviewListResponse?> getStoreReviews(int storeId, {int page = 0, int size = 20}) async {
+    print('DEBUG: ReviewRepository.getStoreReviews for storeId: $storeId');
     try {
-      print('Fetching reviews for storeId: $storeId');
       final response = await _dio.get('/api/stores/$storeId/reviews', queryParameters: {
         'page': page,
         'size': size,
@@ -42,6 +42,38 @@ class ReviewRepository {
     } catch (e) {
       print('Review Submit Error: $e');
       return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> likeReview(int reviewId, int orderId) async {
+    try {
+      final response = await _dio.post(
+        '/api/reviews/$reviewId/likes',
+        data: {
+          'orderId': orderId,
+        },
+        options: Options(
+          headers: {
+            'Idempotency-Key': DateTime.now().millisecondsSinceEpoch.toString(),
+          },
+        ),
+      );
+      final json = response.data is String ? jsonDecode(response.data) : response.data;
+      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+        return {'success': true};
+      }
+      return {'success': false, 'message': json['message'] ?? '알 수 없는 오류가 발생했습니다.'};
+    } catch (e) {
+      print('Review Like Error: $e');
+      String? errorMessage;
+      if (e is DioException && e.response?.data != null) {
+        final data = e.response!.data;
+        errorMessage = data is Map ? data['message'] : null;
+      }
+      return {
+        'success': false, 
+        'message': errorMessage ?? '좋아요 반영에 실패했습니다. (할당량 초과 또는 만료)',
+      };
     }
   }
 }

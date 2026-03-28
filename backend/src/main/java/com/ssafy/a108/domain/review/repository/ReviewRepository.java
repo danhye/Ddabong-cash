@@ -16,6 +16,7 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
 
     boolean existsByOrder_OrderId(Integer orderId);
     Optional<Review> findByOrder_OrderId(Integer orderId);
+    List<Review> findByOrder_OrderIdIn(List<Integer> orderIds);
 
     @Query("""
             select r from Review r

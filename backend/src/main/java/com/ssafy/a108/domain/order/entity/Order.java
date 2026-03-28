@@ -78,7 +78,15 @@ public class Order extends BaseEntity {
     }
 
     // 리뷰 이벤트 동의
-    public void agreeReviewContract() {
+    public void agreeReviewContract(short likeQuota) {
         this.reviewContractAgreed = true;
+        this.likeQuota = likeQuota;
+    }
+
+    // 좋아요 차감
+    public void decrementLikeQuota() {
+        if (this.likeQuota > 0) {
+            this.likeQuota--;
+        }
     }
 }

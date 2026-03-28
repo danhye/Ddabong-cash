@@ -126,7 +126,7 @@ public class OrderServiceImpl implements OrderService {
                 .store(store)
                 .orderAmount(totalAmount)
                 .rewardPool(rewardPool)
-                .likeQuota(likeQuota)
+                .likeQuota(Boolean.TRUE.equals(request.getReviewContractAgreed()) ? likeQuota : 0)
                 .reviewContractAgreed(request.getReviewContractAgreed())
                 .build();
         orderRepository.save(order);
@@ -314,7 +314,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
 
-        order.agreeReviewContract();
+        short likeQuota = (short) Math.floor(order.getOrderAmount() / 10000.0);
+        order.agreeReviewContract(likeQuota);
 
         // 리뷰 계약 동의 시 빈 Review 생성
         Review review = Review.builder()
@@ -351,9 +352,6 @@ public class OrderServiceImpl implements OrderService {
                 || order.getDeliveredAt() == null) {
             writable = false;
             reason = "NOT_DELIVERED";
-        } else if (!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
-            writable = false;
-            reason = "NOT_AGREED";
         } else if (LocalDateTime.now().isAfter(
                 order.getDeliveredAt().plusDays(3))) {
             writable = false;
@@ -392,10 +390,21 @@ public class OrderServiceImpl implements OrderService {
         Page<Order> orderPage = orderRepository
                 .findByCustomer_CustomerId(customerId, pageable);
 
+        List<Integer> orderIds = orderPage.getContent().stream()
+                .map(Order::getOrderId)
+                .collect(Collectors.toList());
+
+        // 해당 고객이 작성 완료한(내용이 있는) 리뷰의 주문 ID 목록 조회
+        List<Integer> reviewedOrderIds = reviewRepository.findByOrder_OrderIdIn(orderIds).stream()
+                .filter(r -> r.getReviewContent() != null && !r.getReviewContent().isBlank())
+                .map(r -> r.getOrder().getOrderId())
+                .collect(Collectors.toList());
+
         List<OrderListResponse.OrderSummaryInfo> orders = orderPage
                 .getContent().stream()
                 .map(order -> OrderListResponse.OrderSummaryInfo.builder()
                         .orderId(order.getOrderId())
+                        .storeId(order.getStore().getStoreId())
                         .storeName(order.getStore().getStoreName())
                         .orderAmount(order.getOrderAmount())
                         .orderStatus(order.getOrderStatus().name())
@@ -404,12 +413,17 @@ public class OrderServiceImpl implements OrderService {
                         .likeQuota((int) order.getLikeQuota())
                         .createdAt(order.getCreatedAt())
                         .deliveredAt(order.getDeliveredAt())
+                        .isReviewed(reviewedOrderIds.contains(order.getOrderId()))
                         .build())
                 .collect(Collectors.toList());
 
+        LocalDateTime minDeliveredAt = LocalDateTime.now().minusDays(3);
+        Integer totalLikes = orderRepository.sumActiveLikeQuotaByCustomerId(customerId, minDeliveredAt);
+        
         return OrderListResponse.builder()
                 .orders(orders)
                 .totalCount(orderPage.getTotalElements())
+                .totalLikes(totalLikes)
                 .page(page)
                 .size(size)
                 .build();
@@ -440,6 +454,10 @@ public class OrderServiceImpl implements OrderService {
                         .build())
                 .collect(Collectors.toList());
 
+        boolean isReviewed = reviewRepository.findByOrder_OrderId(orderId)
+                .map(review -> review.getReviewContent() != null && !review.getReviewContent().isBlank())
+                .orElse(false);
+
         return OrderDetailResponse.builder()
                 .orderId(order.getOrderId())
                 .storeId(order.getStore().getStoreId())
@@ -451,6 +469,7 @@ public class OrderServiceImpl implements OrderService {
                 .likeQuota((int) order.getLikeQuota())
                 .deliveredAt(order.getDeliveredAt())
                 .createdAt(order.getCreatedAt())
+                .isReviewed(isReviewed)
                 .orderItems(itemInfos)
                 .build();
     }

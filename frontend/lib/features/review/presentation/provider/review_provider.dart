@@ -55,4 +55,8 @@ class ReviewProvider extends ChangeNotifier {
     notifyListeners();
     return success;
   }
+
+  Future<Map<String, dynamic>> likeReview(int reviewId, int orderId) async {
+    return await _repository.likeReview(reviewId, orderId);
+  }
 }

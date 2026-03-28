@@ -19,5 +19,6 @@ public class OrderDetailResponse {
     private Integer likeQuota;
     private LocalDateTime deliveredAt;
     private LocalDateTime createdAt;
+    private Boolean isReviewed;
     private List<OrderItemInfo> orderItems;
 }

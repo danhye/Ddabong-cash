@@ -210,23 +210,28 @@ public class BusinessOrderService {
         // Fetch updated order and settlement for response
         Order updatedOrder = orderRepository.findByOrderId(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        
         Settlement settlement = settlementRepository.findByOrder_OrderId(orderId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.SETTLEMENT_NOT_FOUND));
+                .orElse(null);
 
-        return DeliverOrderResponse.builder()
+        DeliverOrderResponse.DeliverOrderResponseBuilder builder = DeliverOrderResponse.builder()
                 .orderId(updatedOrder.getOrderId())
                 .orderStatus(updatedOrder.getOrderStatus().name())
                 .deliveredAt(updatedOrder.getDeliveredAt())
                 .reviewContractAgreed(updatedOrder.getReviewContractAgreed())
-                .likeQuota((int) updatedOrder.getLikeQuota())
-                .settlement(DeliverOrderResponse.SettlementInfo.builder()
-                        .settlementsId(settlement.getSettlementsId())
-                        .totalRewardPool(settlement.getTotalRewardPool())
-                        .rewardPaid(settlement.getRewardPaid())
-                        .rewardRefunded(settlement.getRewardRefunded())
-                        .settledAt(settlement.getSettledAt())
-                        .build())
-                .build();
+                .likeQuota((int) updatedOrder.getLikeQuota());
+
+        if (settlement != null) {
+            builder.settlement(DeliverOrderResponse.SettlementInfo.builder()
+                    .settlementsId(settlement.getSettlementsId())
+                    .totalRewardPool(settlement.getTotalRewardPool())
+                    .rewardPaid(settlement.getRewardPaid())
+                    .rewardRefunded(settlement.getRewardRefunded())
+                    .settledAt(settlement.getSettledAt())
+                    .build());
+        }
+
+        return builder.build();
     }
 
     @Transactional

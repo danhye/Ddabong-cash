@@ -56,8 +56,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
           return const Center(child: Text('주문 내역이 없습니다.'));
         }
 
-        // Calculate total remaining likes (sum of likeQuota)
-        final totalLikes = orders.fold<int>(0, (int sum, OrderInfo order) => sum + order.likeQuota);
+        // Global total remaining likes from state
+        final totalLikes = state.totalLikes;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -110,10 +110,15 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                 final bool hasLikes = remainingLikes > 0;
                 final priceString = '${price.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}원';
 
-                // Calculate review days left (3 days after order creation)
-                final diff = 3 - DateTime.now().difference(order.createdAt).inDays;
-                final int reviewDaysLeft = diff > 0 ? diff : 0;
-                final bool isWithinReviewPeriod = diff > 0;
+                // Calculate review days left (3 calendar days after delivery or creation)
+                final now = DateTime.now();
+                final referenceDate = order.deliveredAt ?? order.createdAt;
+                final today = DateTime(now.year, now.month, now.day);
+                final deliveredDate = DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+                final diffDays = today.difference(deliveredDate).inDays;
+                
+                final int reviewDaysLeft = 3 - diffDays;
+                final bool isWithinReviewPeriod = reviewDaysLeft >= 0;
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -159,7 +164,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                   Row(
                                     children: [
                                       Text(priceString, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                                      if (order.orderStatus != 'CANCELLED') ...[
+                                      if (order.orderStatus != 'CANCELLED' && isEvent && isWithinReviewPeriod) ...[
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -203,11 +208,11 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                             ),
                           ],
                         ),
-                        if (isWithinReviewPeriod && (isDelivered || hasLikes)) ...[
+                        if (isWithinReviewPeriod && isDelivered && (!order.isReviewed || (hasLikes && order.reviewContractAgreed))) ...[
                           const SizedBox(height: 16),
                           Row(
                             children: [
-                              if (isDelivered && isWithinReviewPeriod)
+                              if (!order.isReviewed)
                                 Expanded(
                                   child: OutlinedButton(
                                     onPressed: () => Navigator.pushNamed(
@@ -218,6 +223,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                         'storeName': order.storeName,
                                         'createdAt': order.createdAt,
                                         'rewardAmount': order.rewardPool,
+                                        'reviewContractAgreed': order.reviewContractAgreed,
                                       },
                                     ),
                                     style: OutlinedButton.styleFrom(
@@ -245,12 +251,18 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                     ),
                                   ),
                                 ),
-                              if ((isDelivered && reviewDaysLeft != null && reviewDaysLeft > 0) && hasLikes)
+                              if (!order.isReviewed && (hasLikes && order.reviewContractAgreed))
                                 const SizedBox(width: 8),
-                              if (hasLikes)
+                              if (hasLikes && order.reviewContractAgreed)
                                 Expanded(
                                   child: ElevatedButton(
-                                    onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewList),
+                                  onPressed: () {
+                                    print('Navigating from History to ReviewList with storeId: ${order.storeId}, orderId: ${order.orderId}');
+                                    Navigator.pushNamed(context, AppRoutes.reviewList, arguments: {
+                                      'storeId': order.storeId,
+                                      'orderId': order.orderId,
+                                    });
+                                  },
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.brandSoft,
                                       foregroundColor: AppColors.brand,

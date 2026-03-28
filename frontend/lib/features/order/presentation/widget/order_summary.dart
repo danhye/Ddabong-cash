@@ -7,13 +7,13 @@ class OrderSummary extends StatelessWidget {
     super.key,
     required this.itemsPrice,
     required this.deliveryFee,
-    required this.reward,
     required this.totalPrice,
+    this.reward,
   });
 
   final String itemsPrice;
   final String deliveryFee;
-  final String reward;
+  final String? reward;
   final String totalPrice;
 
   @override
@@ -26,8 +26,10 @@ class OrderSummary extends StatelessWidget {
             _row('메뉴 금액', itemsPrice),
             const SizedBox(height: 10),
             _row('배달비', deliveryFee),
-            const SizedBox(height: 10),
-            _row('예상 리워드', reward, valueColor: AppColors.reward),
+            if (reward != null) ...[
+              const SizedBox(height: 10),
+              _row('예상 리워드', reward!, valueColor: AppColors.reward),
+            ],
             const Divider(height: 28),
             _row(
               '총 결제금액',

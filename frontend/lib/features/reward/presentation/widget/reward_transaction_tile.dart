@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
-
 import '../../../../app/theme.dart';
+import '../../data/model/reward_transaction_model.dart';
+import 'package:intl/intl.dart';
 
 class RewardTransactionTile extends StatelessWidget {
   const RewardTransactionTile({
     super.key,
-    required this.title,
-    required this.date,
-    required this.amount,
-    required this.status,
+    required this.transaction,
   });
 
-  final String title;
-  final String date;
-  final String amount;
-  final String status;
+  final RewardTransaction transaction;
 
   @override
   Widget build(BuildContext context) {
-    final isPositive = amount.startsWith('+');
+    final amountText = NumberFormat('#,###').format(transaction.rewardAmount);
+    final isPositive = transaction.rewardAmount >= 0;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
@@ -27,10 +23,10 @@ class RewardTransactionTile extends StatelessWidget {
         foregroundColor: isPositive ? AppColors.reward : AppColors.brand,
         child: Icon(isPositive ? Icons.south_west_rounded : Icons.north_east_rounded),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text('$date · $status'),
+      title: Text(transaction.typeLabel, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text('${DateFormat('MM.dd HH:mm').format(transaction.createdAt)} · 지급 완료'),
       trailing: Text(
-        amount,
+        '${isPositive ? '+' : ''}$amountText원',
         style: TextStyle(
           fontWeight: FontWeight.w800,
           color: isPositive ? AppColors.reward : AppColors.textPrimary,

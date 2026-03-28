@@ -5,7 +5,7 @@ import 'package:flutter_application_1/features/reward/presentation/widget/reward
 import 'package:flutter_application_1/features/wallet/presentation/widget/exchange_button.dart';
 import 'package:flutter_application_1/features/wallet/presentation/widget/wallet_balance_card.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/features/reward/data/model/reward_transaction_model.dart';
 
 class WalletPage extends StatelessWidget {
   const WalletPage({super.key});
@@ -48,25 +48,34 @@ class WalletPage extends StatelessWidget {
             ),
           ],
         ),
-        const RewardTransactionTile(
-          title: '리뷰 작성 보상',
-          date: '오늘 18:49',
-          amount: '+1,500원',
-          status: '지급 완료',
+        RewardTransactionTile(
+          transaction: RewardTransaction(
+            rewardTransactionId: 1,
+            rewardType: 'REVIEWER',
+            rewardAmount: 1500,
+            storeName: '메가커피 강남점',
+            createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+          ),
         ),
         const Divider(),
-        const RewardTransactionTile(
-          title: '리뷰 좋아요 보상',
-          date: '오늘 21:10',
-          amount: '+500원',
-          status: '지급 완료',
+        RewardTransactionTile(
+          transaction: RewardTransaction(
+            rewardTransactionId: 2,
+            rewardType: 'LIKER',
+            rewardAmount: 500,
+            storeName: '배달의민족',
+            createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+          ),
         ),
         const Divider(),
-        const RewardTransactionTile(
-          title: '환전 신청',
-          date: '03.18 09:24',
-          amount: '-10,000원',
-          status: '입금 대기',
+        RewardTransactionTile(
+          transaction: RewardTransaction(
+            rewardTransactionId: 3,
+            rewardType: 'REVIEWER',
+            rewardAmount: 1000,
+            storeName: '동대문엽기떡볶이',
+            createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          ),
         ),
       ],
     );

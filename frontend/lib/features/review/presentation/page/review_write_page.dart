@@ -8,6 +8,7 @@ import '../../../../shared/widgets/common_text_field.dart';
 import '../../../../shared/widgets/section_card.dart';
 import 'package:provider/provider.dart';
 import '../provider/review_provider.dart';
+import 'package:flutter_application_1/features/order/presentation/provider/order_provider.dart';
 import 'package:intl/intl.dart';
 
 class ReviewWritePage extends StatefulWidget {
@@ -66,6 +67,8 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('리뷰가 성공적으로 등록 되었습니다!')),
                         );
+                        // 주문 내역 새로고침 (리뷰 작성 버튼 숨기기 위함)
+                        context.read<OrderProvider>().fetchMyOrders();
                         Navigator.pushReplacementNamed(context, AppRoutes.reviewProof);
                       }
                     } else {
@@ -91,7 +94,10 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
                 const SizedBox(height: 8),
                 Text('주문: $storeName · ${_formatDateTime(createdAt)}'),
                 const SizedBox(height: 6),
-                Text('작성 완료 시 +${rewardAmount}R 적립 예정'),
+                if (args['reviewContractAgreed'] == true)
+                  Text('작성 완료 시 +${rewardAmount}R 적립 예정')
+                else
+                  const Text('리뷰 이벤트 미참여 (리워드 적립 대상 제외)', style: TextStyle(color: Colors.grey, fontSize: 13)),
               ],
             ),
           ),

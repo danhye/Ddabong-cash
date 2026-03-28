@@ -129,8 +129,7 @@ public class ReviewLikeService {
                 throw new BusinessException(ErrorCode.LIKE_PERIOD_EXPIRED);
             }
 
-            long usedLikeCount = reviewLikeRepository.countByOrder_OrderId(orderId);
-            if (usedLikeCount >= order.getLikeQuota()) {
+            if (order.getLikeQuota() <= 0) {
                 throw new BusinessException(ErrorCode.LIKE_QUOTA_EXCEEDED);
             }
 
@@ -146,6 +145,9 @@ public class ReviewLikeService {
                             .order(order)
                             .build()
             );
+
+            // 주문의 좋아요 할당량 차감
+            order.decrementLikeQuota();
 
             int totalReward = reviewStore.getStoreRewardAmount();
             int reviewerReward = totalReward * 80 / 100;
@@ -227,7 +229,7 @@ public class ReviewLikeService {
                             .build()
             );
 
-            int remainLikeQuota = (int) (order.getLikeQuota() - (usedLikeCount + 1));
+            int remainLikeQuota = order.getLikeQuota().intValue();
 
             return ReviewLikeResponse.builder()
                     .reviewLikeId(reviewLike.getReviewLikeId())

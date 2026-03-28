@@ -69,9 +69,6 @@ public class ReviewService {
         if (order.getOrderStatus() != OrderStatus.DELIVERED) {
             throw new BusinessException(ErrorCode.ORDER_NOT_DELIVERED);
         }
-        if (!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
-            throw new BusinessException(ErrorCode.NOT_AGREED);
-        }
         if (order.getDeliveredAt() == null) {
             throw new BusinessException(ErrorCode.ORDER_NOT_DELIVERED);
         }

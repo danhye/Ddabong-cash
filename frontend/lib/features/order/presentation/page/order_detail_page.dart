@@ -7,72 +7,216 @@ import 'package:flutter_application_1/shared/widgets/section_card.dart';
 import 'package:flutter_application_1/features/order/presentation/widget/order_item_card.dart';
 import 'package:flutter_application_1/features/order/presentation/widget/order_summary.dart';
 
-class OrderDetailPage extends StatelessWidget {
+import 'package:flutter_application_1/features/order/presentation/provider/order_provider.dart';
+import 'package:provider/provider.dart';
+import '../../data/model/order_model.dart';
+import 'package:intl/intl.dart';
+
+class OrderDetailPage extends StatefulWidget {
   const OrderDetailPage({super.key});
 
   @override
+  State<OrderDetailPage> createState() => _OrderDetailPageState();
+}
+
+class _OrderDetailPageState extends State<OrderDetailPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final orderId = ModalRoute.of(context)!.settings.arguments as int;
+      context.read<OrderProvider>().fetchOrderDetail(orderId);
+    });
+  }
+
+  String _formatDate(DateTime date) {
+    return DateFormat('MM.dd HH:mm').format(date);
+  }
+
+  String _getStatusLabel(String status) {
+    switch (status) {
+      case 'CREATED':
+        return '주문진행중';
+      case 'DELIVERED':
+        return '배달완료';
+      case 'CANCELLED':
+        return '취소됨';
+      default:
+        return status;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AppPageShell(
-      title: '주문 상세',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          const SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('주문 상태', style: TextStyle(fontWeight: FontWeight.w800)),
-                SizedBox(height: 10),
-                Text('배달완료 · 오늘 18:42'),
-                SizedBox(height: 6),
-                Text('리뷰 계약 생성됨 / 리뷰 작성 가능'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('주문 메뉴', style: TextStyle(fontWeight: FontWeight.w800)),
-                SizedBox(height: 12),
-                OrderItemCard(
-                  name: '옛날통닭 한 마리',
-                  option: '뼈 / 매운양념 추가',
-                  quantity: '수량 1개',
-                  price: '18,000원',
+    return Consumer<OrderProvider>(
+      builder: (context, orderProvider, child) {
+        final state = orderProvider.state;
+        final order = state.orderDetail;
+
+        if (state.isLoading || order == null) {
+          return const AppPageShell(
+            title: '주문 상세',
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final statusLabel = _getStatusLabel(order.orderStatus);
+        final isDelivered = order.orderStatus == 'DELIVERED';
+        final isEvent = order.reviewContractAgreed;
+        final remainingLikes = order.likeQuota;
+        final bool hasLikes = remainingLikes > 0;
+
+        // Calculate review days left (Same logic as history page)
+        final now = DateTime.now();
+        final referenceDate = order.deliveredAt ?? order.createdAt;
+        final today = DateTime(now.year, now.month, now.day);
+        final deliveredDate = DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+        final diffDays = today.difference(deliveredDate).inDays;
+        final int reviewDaysLeft = 3 - diffDays;
+        final bool isWithinReviewPeriod = isDelivered && reviewDaysLeft >= 0;
+
+        return AppPageShell(
+          title: '주문 상세',
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              SectionCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('주문 상태', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 10),
+                    Text('$statusLabel · ${_formatDate(order.deliveredAt ?? order.createdAt)}'),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          isEvent ? '리뷰 이벤트 참여중' : '리뷰 이벤트 미참여',
+                          style: TextStyle(
+                            color: isEvent ? AppColors.brand : Colors.grey,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (isEvent && isDelivered && isWithinReviewPeriod) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: hasLikes ? Colors.pink[50] : Colors.grey[200],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              hasLikes ? '남은 좋아요 $remainingLikes개' : '좋아요 소진완료',
+                              style: TextStyle(
+                                color: hasLikes ? Colors.pink[400] : Colors.grey[600],
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
-                Divider(),
-                OrderItemCard(
-                  name: '치즈볼 5개',
-                  option: '기본',
-                  quantity: '수량 1개',
-                  price: '5,500원',
+              ),
+              const SizedBox(height: 16),
+              SectionCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('주문 메뉴', style: TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 12),
+                    ...order.orderItems.map((item) => OrderItemCard(
+                          name: item.menuName,
+                          option: '기본',
+                          quantity: '수량 ${item.quantity}개',
+                          price: '${NumberFormat('#,###').format(item.price)}원',
+                        )),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              OrderSummary(
+                itemsPrice: '${NumberFormat('#,###').format(order.orderAmount)}원',
+                deliveryFee: '0원', // Mock delivery fee or add to model if needed
+                totalPrice: '${NumberFormat('#,###').format(order.orderAmount)}원',
+              ),
+              if (isWithinReviewPeriod && (!order.isReviewed || (hasLikes && order.reviewContractAgreed))) ...[
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    if (!order.isReviewed)
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pushNamed(
+                            context, 
+                            AppRoutes.reviewWrite, 
+                            arguments: {
+                              'orderId': order.orderId,
+                              'storeName': order.storeName,
+                              'createdAt': order.createdAt,
+                              'rewardAmount': order.rewardPool,
+                              'reviewContractAgreed': order.reviewContractAgreed,
+                            },
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.brand),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text('리뷰 쓰기', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.bold, fontSize: 13)),
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.brandSoft,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '$reviewDaysLeft일 남음',
+                                  style: const TextStyle(color: AppColors.brand, fontSize: 10, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (!order.isReviewed && (hasLikes && order.reviewContractAgreed))
+                      const SizedBox(width: 8),
+                    if (hasLikes && order.reviewContractAgreed)
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewList, arguments: {
+                            'storeId': order!.storeId,
+                            'orderId': order.orderId,
+                          }),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandSoft,
+                            foregroundColor: AppColors.brand,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          child: const Text('좋아요 하러가기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        ),
+                      ),
+                  ],
                 ),
               ],
-            ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewProof, arguments: order.orderId),
+                icon: const Icon(Icons.verified_outlined),
+                label: const Text('리뷰 계약 온체인 정보 보기'),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          const OrderSummary(
-            itemsPrice: '23,500원',
-            deliveryFee: '2,000원',
-            reward: '+350R 예정',
-            totalPrice: '25,500원',
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewWrite),
-            icon: const Icon(Icons.rate_review_outlined),
-            label: const Text('리뷰 작성하기'),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewProof),
-            icon: const Icon(Icons.verified_outlined),
-            label: const Text('리뷰 계약 온체인 정보 보기'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

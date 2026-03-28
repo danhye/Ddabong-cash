@@ -2,6 +2,7 @@ package com.ssafy.a108.domain.order.dto.response;
 
 import lombok.Builder;
 import lombok.Getter;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -10,6 +11,7 @@ import java.util.List;
 public class OrderListResponse {
     private List<OrderSummaryInfo> orders;
     private long totalCount;
+    private Integer totalLikes;
     private int page;
     private int size;
 
@@ -17,6 +19,8 @@ public class OrderListResponse {
     @Builder
     public static class OrderSummaryInfo {
         private Integer orderId;
+        @JsonProperty("storeId")
+        private Integer storeId;
         private String storeName;
         private Integer orderAmount;
         private String orderStatus;
@@ -25,5 +29,6 @@ public class OrderListResponse {
         private Integer likeQuota;
         private LocalDateTime createdAt;
         private LocalDateTime deliveredAt;
+        private Boolean isReviewed;
     }
 }
