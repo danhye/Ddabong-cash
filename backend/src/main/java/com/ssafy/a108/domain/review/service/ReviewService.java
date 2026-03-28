@@ -24,10 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -255,12 +252,18 @@ public class ReviewService {
                 .size(size)
                 .build();
     }
+
     @Transactional(readOnly = true)
-    public ReviewListResponse getStoreReviews(Integer storeId, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        System.out.println("Fetching reviews for storeId: " + storeId);
-        Page<Review> reviewPage = reviewRepository.findByOrder_Store_StoreId(storeId, pageRequest);
-        System.out.println("Total reviews found in DB: " + reviewPage.getTotalElements());
+    public ReviewListResponse getStoreReviews(
+            Integer storeId, Integer customerId,
+            int page, int size) {
+
+        PageRequest pageRequest = PageRequest.of(
+                page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<Review> reviewPage = reviewRepository
+                .findByOrder_Store_StoreIdAndReviewContentIsNotNullAndReviewContentNot(
+                        storeId, "", pageRequest);
 
         List<Review> reviews = reviewPage.getContent();
         Map<Integer, Long> likeCountMap;
@@ -293,11 +296,45 @@ public class ReviewService {
                         .build())
                 .collect(Collectors.toList());
 
+        // 좋아요 권한 확인
+        boolean canLike = false;
+        LocalDateTime likeExpiredAt = null;
+        Integer remainLikeQuota = 0;
+
+        if (customerId != null) {
+            LocalDateTime cutoff = LocalDateTime.now().minusDays(3);
+            Optional<Order> likeableOrder = orderRepository
+                    .findLikeableOrder(storeId, customerId, cutoff);
+
+            if (likeableOrder.isPresent()) {
+                Order order = likeableOrder.get();
+                likeExpiredAt = order.getDeliveredAt().plusDays(3);
+
+                Review myReview = reviewRepository
+                        .findByOrder_OrderId(order.getOrderId())
+                        .orElse(null);
+
+                if (myReview != null
+                        && myReview.getReviewContent() != null
+                        && !myReview.getReviewContent().isBlank()) {
+
+                    long usedLikeCount = reviewLikeRepository
+                            .countByOrder_OrderId(order.getOrderId());
+                    remainLikeQuota = (int) (order.getLikeQuota()
+                            - usedLikeCount);
+                    canLike = remainLikeQuota > 0;
+                }
+            }
+        }
+
         return ReviewListResponse.builder()
                 .reviews(items)
                 .totalCount(reviewPage.getTotalElements())
                 .page(page)
                 .size(size)
+                .canLike(canLike)
+                .likeExpiredAt(likeExpiredAt)
+                .remainLikeQuota(remainLikeQuota)
                 .build();
     }
 }

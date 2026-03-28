@@ -2,13 +2,14 @@ package com.ssafy.a108.domain.order.repository;
 
 import com.ssafy.a108.domain.order.entity.Order;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
-import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Integer> {
@@ -41,10 +42,41 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             """)
     Optional<Order> findByOrderIdWithDetails(@Param("orderId") Integer orderId);
 
+    @Query("""
+        select o from Order o
+        join fetch o.store s
+        join fetch s.business b
+        where o.orderStatus = 'DELIVERED'
+          and o.reviewContractAgreed = true
+          and o.deliveredAt < :cutoff
+          and not exists (
+              select s2 from Settlement s2
+              where s2.order.orderId = o.orderId
+          )
+        """)
+    List<Order> findSettlementTargets(
+            @Param("cutoff") LocalDateTime cutoff);
+
+    @Query("""
+        select o from Order o
+        where o.store.storeId = :storeId
+          and o.customer.customerId = :customerId
+          and o.orderStatus = 'DELIVERED'
+          and o.reviewContractAgreed = true
+          and o.deliveredAt >= :cutoff
+        order by o.deliveredAt desc
+        """)
+    Optional<Order> findLikeableOrder(
+            @Param("storeId") Integer storeId,
+            @Param("customerId") Integer customerId,
+            @Param("cutoff") LocalDateTime cutoff);
+
     @Query("SELECT COALESCE(SUM(o.likeQuota), 0) FROM Order o " +
            "WHERE o.customer.customerId = :customerId " +
            "AND o.orderStatus = 'DELIVERED' " +
            "AND o.reviewContractAgreed = true " +
            "AND o.deliveredAt >= :minDeliveredAt")
-    Integer sumActiveLikeQuotaByCustomerId(@Param("customerId") Integer customerId, @Param("minDeliveredAt") LocalDateTime minDeliveredAt);
+    Integer sumActiveLikeQuotaByCustomerId(
+            @Param("customerId") Integer customerId,
+            @Param("minDeliveredAt") LocalDateTime minDeliveredAt);
 }

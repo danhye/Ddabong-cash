@@ -219,7 +219,7 @@ public class ContractService {
         }
 
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Review> reviewPage = reviewRepository.findByOrder_Store_StoreId(storeId, pageRequest);
+        Page<Review> reviewPage = reviewRepository.findByOrder_Store_StoreIdAndReviewContentIsNotNullAndReviewContentNot(storeId, "", pageRequest);
 
         List<StoreReviewContractListItem> items = reviewPage.getContent().stream()
                 .map(review -> {

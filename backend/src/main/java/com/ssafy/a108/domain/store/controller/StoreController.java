@@ -6,6 +6,7 @@ import com.ssafy.a108.domain.store.dto.response.MenuListResponse;
 import com.ssafy.a108.domain.store.dto.response.StoreDetailResponse;
 import com.ssafy.a108.domain.store.dto.response.StoreListResponse;
 import com.ssafy.a108.domain.store.service.StoreService;
+import com.ssafy.a108.global.auth.SecurityUtils;
 import com.ssafy.a108.global.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -39,11 +40,23 @@ public class StoreController {
         return ResponseEntity.ok(ApiResponse.success("메뉴 목록 조회에 성공했습니다.", storeService.getStoreMenus(storeId)));
     }
 
+    // 가게 리뷰 목록 조회
     @GetMapping("/{storeId}/reviews")
     public ResponseEntity<ApiResponse<ReviewListResponse>> getStoreReviews(
             @PathVariable Integer storeId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.success("가게 리뷰 목록 조회에 성공했습니다.", reviewService.getStoreReviews(storeId, page, size)));
+
+        // 로그인 여부에 따라 customerId 설정
+        Integer customerId = null;
+        try {
+            customerId = SecurityUtils.getCurrentUserId();
+        } catch (Exception e) {
+            // 비로그인 → customerId = null
+        }
+
+        return ResponseEntity.ok(
+                ApiResponse.success("가게 리뷰 목록 조회에 성공했습니다.",
+                        reviewService.getStoreReviews(storeId, customerId, page, size)));
     }
 }

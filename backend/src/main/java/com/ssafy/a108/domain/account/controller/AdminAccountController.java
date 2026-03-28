@@ -100,4 +100,20 @@ public class AdminAccountController {
         return ResponseEntity.ok(
                 ApiResponse.success("개인키 조회 성공", data));
     }
+
+    // 테스트용 플랫폼 계좌 입금
+    @PostMapping("/deposit")
+    public ResponseEntity<ApiResponse<String>> depositToPlatform(
+            @RequestBody Map<String, Long> request) {
+
+        Long amount = request.get("amount");
+        ssafyApiClient.deposit(
+                ssafyApiProperties.getPlatformAccountNo(),
+                amount,
+                "테스트 입금"
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.success("입금 완료", null));
+    }
 }

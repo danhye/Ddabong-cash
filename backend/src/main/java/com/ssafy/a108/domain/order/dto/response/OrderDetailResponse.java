@@ -21,4 +21,5 @@ public class OrderDetailResponse {
     private LocalDateTime createdAt;
     private Boolean isReviewed;
     private List<OrderItemInfo> orderItems;
+    private LocalDateTime likeExpiredAt;
 }

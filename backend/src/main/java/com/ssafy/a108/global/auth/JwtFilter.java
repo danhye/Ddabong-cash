@@ -33,6 +33,7 @@ public class JwtFilter extends OncePerRequestFilter {
             "/api/auth/reissue",
             "/api/stores",
             "/api/stores/*",
+            "/api/stores/**",
             "/api/stores/*/menus",
             "/api/ai/stores/*/report/customer",
             "/api/admin.*" // 플랫폼 계좌 내역 확인용

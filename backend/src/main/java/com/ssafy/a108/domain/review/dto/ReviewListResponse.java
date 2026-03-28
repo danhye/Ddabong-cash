@@ -14,6 +14,11 @@ public class ReviewListResponse {
     private int page;
     private int size;
 
+    // 좋아요 권한 관련 필드 추가
+    private boolean canLike;
+    private LocalDateTime likeExpiredAt;
+    private Integer remainLikeQuota;
+
     @Getter
     @Builder
     public static class ReviewListItem {
