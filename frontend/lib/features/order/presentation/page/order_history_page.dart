@@ -31,11 +31,13 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   String _getStatusLabel(String status) {
     switch (status) {
       case 'CREATED':
-        return '주문진행중';
+        return '주문 진행중';
+      case 'CONFIRMED':
+        return '배달중';
       case 'DELIVERED':
         return '배달완료';
       case 'CANCELLED':
-        return '취소됨';
+        return '주문 취소';
       default:
         return status;
     }
@@ -164,7 +166,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                   Row(
                                     children: [
                                       Text(priceString, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                                      if (order.orderStatus != 'CANCELLED' && isEvent && isWithinReviewPeriod) ...[
+                                      if (order.orderStatus == 'DELIVERED' && isEvent && isWithinReviewPeriod) ...[
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -296,17 +298,41 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool done = label == '배달완료';
+    Color bgColor;
+    Color textColor;
+
+    switch (label) {
+      case '주문 진행중':
+        bgColor = AppColors.brandSoft;
+        textColor = AppColors.brand;
+        break;
+      case '배달중':
+        bgColor = Colors.blue[50]!;
+        textColor = Colors.blue[600]!;
+        break;
+      case '배달완료':
+        bgColor = AppColors.rewardSoft;
+        textColor = AppColors.reward;
+        break;
+      case '주문 취소':
+        bgColor = Colors.grey[200]!;
+        textColor = Colors.grey[600]!;
+        break;
+      default:
+        bgColor = AppColors.brandSoft;
+        textColor = AppColors.brand;
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: done ? AppColors.rewardSoft : AppColors.brandSoft,
+        color: bgColor,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: done ? AppColors.reward : AppColors.brand,
+          color: textColor,
           fontWeight: FontWeight.w700,
           fontSize: 12,
         ),

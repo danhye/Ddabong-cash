@@ -11,6 +11,7 @@ import 'package:flutter_application_1/features/cart/presentation/provider/cart_p
 import 'package:flutter_application_1/features/review/presentation/provider/review_provider.dart';
 import 'package:flutter_application_1/features/store/presentation/provider/ai_analysis_provider.dart';
 import 'package:flutter_application_1/features/order/presentation/provider/business_order_provider.dart';
+import 'package:flutter_application_1/features/reward/presentation/provider/reward_provider.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -28,6 +29,7 @@ class DeliveryRewardApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ReviewProvider()),
         ChangeNotifierProvider(create: (_) => AiAnalysisProvider()),
         ChangeNotifierProvider(create: (_) => BusinessOrderProvider()),
+        ChangeNotifierProvider(create: (_) => RewardProvider()),
       ],
       child: Builder(
         builder: (context) {

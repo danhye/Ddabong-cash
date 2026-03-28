@@ -6,12 +6,14 @@ import com.ssafy.a108.domain.reward.entity.RewardType;
 import com.ssafy.a108.domain.reward.repository.RewardTransactionRepository;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class RewardService {
 
@@ -24,11 +26,14 @@ public class RewardService {
     @Transactional(readOnly = true)
     public RewardHistoryResponse getRewardHistory(Integer customerId, String rewardType,
                                                   int page, int size) {
+        log.info("DEBUG: getRewardHistory - customerId: {}, rewardType: {}", customerId, rewardType);
         RewardType parsedType = parseRewardType(rewardType);
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<RewardTransactionResponse> rewardPage =
                 rewardTransactionRepository.findRewardHistory(customerId, parsedType, pageRequest);
+        
         Integer totalReward = rewardTransactionRepository.sumRewardAmount(customerId, parsedType);
+        log.info("DEBUG: getRewardHistory - totalReward: {}, count: {}", totalReward, rewardPage.getTotalElements());
 
         return RewardHistoryResponse.builder()
                 .totalReward(totalReward)

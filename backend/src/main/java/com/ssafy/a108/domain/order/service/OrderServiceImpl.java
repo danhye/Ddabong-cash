@@ -390,6 +390,12 @@ public class OrderServiceImpl implements OrderService {
         Page<Order> orderPage = orderRepository
                 .findByCustomer_CustomerId(customerId, pageable);
 
+        log.info("DEBUG: getCustomerOrders - Fetched {} orders for customerId: {}", 
+                orderPage.getContent().size(), customerId);
+        orderPage.getContent().forEach(o -> 
+                log.info("DEBUG: OrderId: {}, Status: {}, Store: {}", 
+                        o.getOrderId(), o.getOrderStatus(), o.getStore().getStoreName()));
+
         List<Integer> orderIds = orderPage.getContent().stream()
                 .map(Order::getOrderId)
                 .collect(Collectors.toList());

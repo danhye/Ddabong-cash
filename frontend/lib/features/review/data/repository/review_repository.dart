@@ -66,12 +66,18 @@ class ReviewRepository {
     } catch (e) {
       print('Review Like Error: $e');
       String? errorMessage;
+      String? errorCode;
+      
       if (e is DioException && e.response?.data != null) {
         final data = e.response!.data;
-        errorMessage = data is Map ? data['message'] : null;
+        if (data is Map) {
+          errorMessage = data['message']?.toString();
+          errorCode = data['code']?.toString();
+        }
       }
       return {
         'success': false, 
+        'code': errorCode,
         'message': errorMessage ?? '좋아요 반영에 실패했습니다. (할당량 초과 또는 만료)',
       };
     }

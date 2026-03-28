@@ -25,6 +25,7 @@ public class ReviewListResponse {
         private Integer rating;
         private Integer likeCount;
         private List<String> images;
+        private String customerNickname;
         private String reviewStatus;
         private LocalDateTime createdAt;
     }

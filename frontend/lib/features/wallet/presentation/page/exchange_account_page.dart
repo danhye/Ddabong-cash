@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_application_1/features/reward/presentation/provider/reward_provider.dart';
 import 'package:flutter_application_1/shared/widgets/app_page_shell.dart';
 import 'package:flutter_application_1/shared/widgets/common_button.dart';
 import 'package:flutter_application_1/shared/widgets/common_text_field.dart';
@@ -126,6 +127,9 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('계좌가 성공적으로 등록되었습니다.')),
         );
+        // Refresh RewardProvider state to show the new account immediately
+        // ignore: use_build_context_synchronously
+        context.read<RewardProvider>().fetchRewardHistory();
         Navigator.pop(context);
       }
     } catch (e) {

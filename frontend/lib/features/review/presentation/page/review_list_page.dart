@@ -72,7 +72,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
                           itemBuilder: (context, index) {
                             final review = reviews[index];
                             return ReviewCard(
-                              nickname: '사용자 ${review.reviewId}',
+                              nickname: review.customerNickname ?? '사용자 ${review.reviewId}',
                               date: '${review.createdAt.year}.${review.createdAt.month}.${review.createdAt.day}',
                               content: review.reviewContent,
                               rewardLabel: '⭐ ${(review.rating ?? 0.0).toStringAsFixed(1)}',

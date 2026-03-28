@@ -7,6 +7,7 @@ class ReviewListItem {
   final int? rating;
   final int likeCount;
   final List<String> images;
+  final String? customerNickname;
   final String reviewStatus;
   final DateTime createdAt;
 
@@ -19,6 +20,7 @@ class ReviewListItem {
     this.rating,
     required this.likeCount,
     this.images = const [],
+    this.customerNickname,
     required this.reviewStatus,
     required this.createdAt,
   });
@@ -49,6 +51,7 @@ class ReviewListItem {
       rating: json['rating'] != null ? (json['rating'] as num).toInt() : null,
       likeCount: json['likeCount'] ?? 0,
       images: (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      customerNickname: json['customerNickname'],
       reviewStatus: json['reviewStatus'] ?? 'ACTIVE',
       createdAt: parseDateTime(json['createdAt']),
     );

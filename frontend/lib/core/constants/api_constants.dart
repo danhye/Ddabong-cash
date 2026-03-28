@@ -15,7 +15,7 @@ class ApiConstants {
   // Consumer app only
   static const customerAccountAuth = '/api/customers/me/account/auth';
   static const customerAccount = '/api/customers/me/account';
-  static const consumerExchangeAccount = '/api/consumers/me/exchange-account';
+  // static const consumerExchangeAccount = '/api/consumers/me/exchange-account'; // Removed incorrect naming
   static String orderReviewContract(int orderId) =>
       '/api/orders/$orderId/review-contract';
   static const myReviewContracts = '/api/review-contracts/me';
@@ -30,5 +30,5 @@ class ApiConstants {
   static const myOrders = '/api/orders/me';
   static const myWallet = '/api/wallets/me';
   static const myRewardTransactions = '/api/rewards/me/transactions';
-  static const myExchanges = '/api/consumers/me/exchanges';
+  static const myExchanges = '/api/exchanges/me';
 }

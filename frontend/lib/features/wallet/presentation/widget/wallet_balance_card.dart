@@ -6,11 +6,9 @@ class WalletBalanceCard extends StatelessWidget {
   const WalletBalanceCard({
     super.key,
     required this.balance,
-    required this.pending,
   });
 
   final String balance;
-  final String pending;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +39,8 @@ class WalletBalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
-            '입금 대기: $pending',
-            style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
           const Text(
-            '✅ 블록체인 환전하는데 시간이 걸려서 환전 신청 직후 당장 입금되지 않을 수 있습니다! 1~3일 내에 입금됩니다.',
+            '🔔 블록체인 환전 시 입금까지 시간이 소요됩니다.\n환전 금액은 1~3일 내에 입금됩니다.',
             style: TextStyle(color: Colors.black54, fontSize: 13, height: 1.4),
           ),
         ],

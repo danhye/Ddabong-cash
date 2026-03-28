@@ -36,11 +36,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   String _getStatusLabel(String status) {
     switch (status) {
       case 'CREATED':
-        return '주문진행중';
+        return '주문 진행중';
+      case 'CONFIRMED':
+        return '배달중';
       case 'DELIVERED':
         return '배달완료';
       case 'CANCELLED':
-        return '취소됨';
+        return '주문 취소';
       default:
         return status;
     }

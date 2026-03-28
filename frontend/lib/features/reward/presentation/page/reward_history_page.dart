@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/app/theme.dart';
 
 import '../../../../shared/widgets/app_page_shell.dart';
 import '../../../../shared/widgets/section_card.dart';
@@ -48,22 +49,48 @@ class _RewardHistoryPageState extends State<RewardHistoryPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                SectionCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('총 보유 리워드', style: TextStyle(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 10),
-                      Text(
-                        '${NumberFormat('#,###').format(totalReward)}원',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black,
+                Row(
+                  children: [
+                    Expanded(
+                      child: SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('총 보유 리워드', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black54)),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${NumberFormat('#,###').format(totalReward)}원',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('출금 가능 리워드', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.brand)),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${NumberFormat('#,###').format(state.walletBalance ?? 0)}원',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.brand,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 const Text('상세 내역', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

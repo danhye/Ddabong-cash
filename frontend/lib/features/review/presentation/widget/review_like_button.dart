@@ -77,8 +77,17 @@ class _ReviewLikeButtonState extends State<ReviewLikeButton> {
                 selected = true;
                 count += 1;
               });
-              // Update global likes count in OrderProvider
-              context.read<OrderProvider>().fetchMyOrders();
+              
+              if (!mounted) return;
+              
+              // Capture providers before async operation completion 
+              final orderProvider = context.read<OrderProvider>();
+              
+              // Await the state refresh to ensure it's triggered
+              await orderProvider.fetchMyOrders();
+              
+              // Also refresh detail if necessary
+              await orderProvider.fetchOrderDetail(widget.orderId!);
               
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('좋아요가 반영되었습니다!')),
@@ -86,18 +95,24 @@ class _ReviewLikeButtonState extends State<ReviewLikeButton> {
             } else {
               // Show premium alert dialog for errors
               if (!mounted) return;
+              
+              String errorMessage = result['message'] ?? '알 수 없는 오류가 발생했습니다.';
+              if (result['code'] == 'REVIEW_NOT_FOUND') {
+                errorMessage = '리뷰를 먼저 작성해주세요!';
+              }
+
               showDialog(
                 context: context,
                 builder: (context) {
                   return AlertDialog(
                     title: const Row(
                       children: [
-                        Icon(Icons.error_outline, color: Colors.red),
+                        Icon(Icons.error_outline, color: Colors.orange),
                         SizedBox(width: 8),
-                        Text('좋아요 실패', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('좋아요 안내', style: TextStyle(fontWeight: FontWeight.bold)),
                       ],
                     ),
-                    content: Text(result['message'] ?? '알 수 없는 오류가 발생했습니다.'),
+                    content: Text(errorMessage),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
