@@ -11,6 +11,7 @@ import com.ssafy.a108.domain.order.entity.OrderItem;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
 import com.ssafy.a108.domain.order.repository.OrderItemRepository;
 import com.ssafy.a108.domain.order.repository.OrderRepository;
+import com.ssafy.a108.domain.review.repository.ReviewLikeRepository;
 import com.ssafy.a108.domain.settlement.entity.Settlement;
 import com.ssafy.a108.domain.settlement.repository.SettlementRepository;
 import com.ssafy.a108.domain.store.entity.Store;
@@ -38,6 +39,7 @@ public class BusinessOrderService {
     private final OrderItemRepository orderItemRepository;
     private final StoreRepository storeRepository;
     private final SettlementRepository settlementRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
     private final OrderService orderService;
 
     public BusinessOrderListResponse getBusinessOrders(
@@ -76,6 +78,14 @@ public class BusinessOrderService {
                 .stream()
                 .collect(Collectors.groupingBy(item -> item.getOrder().getOrderId()));
 
+        // Fetch used counts for the orders on the current page
+        List<Object[]> usedCountList = reviewLikeRepository.countByOrderIds(orderIds);
+        Map<Integer, Long> usedCountMap = usedCountList.stream()
+                .collect(Collectors.toMap(
+                        arr -> (Integer) arr[0],
+                        arr -> (Long) arr[1]
+                ));
+
         List<BusinessOrderListResponse.BusinessOrderSummary> orders = orderPage.getContent().stream()
                 .map(order -> {
                     List<BusinessOrderListResponse.BusinessOrderItemInfo> itemInfos =
@@ -90,6 +100,9 @@ public class BusinessOrderService {
                                             .build())
                                     .collect(Collectors.toList());
 
+                    int usedCount = usedCountMap.getOrDefault(order.getOrderId(), 0L).intValue();
+                    int remainingQuota = Math.max(0, order.getLikeQuota() - usedCount);
+
                     return BusinessOrderListResponse.BusinessOrderSummary.builder()
                             .orderId(order.getOrderId())
                             .storeId(order.getStore().getStoreId())
@@ -99,7 +112,7 @@ public class BusinessOrderService {
                             .orderAmount(order.getOrderAmount())
                             .orderStatus(order.getOrderStatus().name())
                             .reviewContractAgreed(order.getReviewContractAgreed())
-                            .likeQuota((int) order.getLikeQuota())
+                            .likeQuota(remainingQuota)
                             .rewardPool(order.getRewardPool())
                             .orderItems(itemInfos)
                             .createdAt(order.getCreatedAt())
@@ -155,7 +168,7 @@ public class BusinessOrderService {
                 .orderAmount(order.getOrderAmount())
                 .orderStatus(order.getOrderStatus().name())
                 .reviewContractAgreed(order.getReviewContractAgreed())
-                .likeQuota((int) order.getLikeQuota())
+                .likeQuota(Math.max(0, (int) order.getLikeQuota() - (int) reviewLikeRepository.countByOrder_OrderId(orderId)))
                 .rewardPool(order.getRewardPool())
                 .orderItems(itemInfos)
                 .createdAt(order.getCreatedAt())
@@ -219,7 +232,7 @@ public class BusinessOrderService {
                 .orderStatus(updatedOrder.getOrderStatus().name())
                 .deliveredAt(updatedOrder.getDeliveredAt())
                 .reviewContractAgreed(updatedOrder.getReviewContractAgreed())
-                .likeQuota((int) updatedOrder.getLikeQuota());
+                .likeQuota(Math.max(0, (int) updatedOrder.getLikeQuota() - (int) reviewLikeRepository.countByOrder_OrderId(orderId)));
 
         if (settlement != null) {
             builder.settlement(DeliverOrderResponse.SettlementInfo.builder()

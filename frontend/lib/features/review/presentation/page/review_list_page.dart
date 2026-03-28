@@ -15,39 +15,43 @@ class ReviewListPage extends StatefulWidget {
 class _ReviewListPageState extends State<ReviewListPage> {
   int? orderId;
   int? storeId;
+  bool _isInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_isInitialized) {
+      _isInitialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _fetchData();
+      });
+    }
+  }
+
+  void _fetchData() {
+    final args = ModalRoute.of(context)!.settings.arguments;
+    if (args is int) {
+      storeId = args;
+      context.read<ReviewProvider>().fetchStoreReviews(storeId!);
+    } else if (args is Map) {
+      final rawStoreId = args['storeId'];
+      final rawOrderId = args['orderId'];
+      if (rawStoreId != null) {
+        storeId = int.tryParse(rawStoreId.toString());
+      }
+      if (rawOrderId != null) {
+        orderId = int.tryParse(rawOrderId.toString());
+      }
+      if (storeId != null) {
+        context.read<ReviewProvider>().fetchStoreReviews(storeId!);
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final args = ModalRoute.of(context)!.settings.arguments;
-      print('ReviewListPage Arguments: $args');
-      
-      if (args is int) {
-        storeId = args;
-        print('ReviewListPage: storeId is int: $storeId');
-        context.read<ReviewProvider>().fetchStoreReviews(storeId!);
-      } else if (args is Map) {
-        print('ReviewListPage: args is Map: $args');
-        final rawStoreId = args['storeId'];
-        final rawOrderId = args['orderId'];
-        print('ReviewListPage: rawStoreId: $rawStoreId (${rawStoreId.runtimeType})');
-        print('ReviewListPage: rawOrderId: $rawOrderId (${rawOrderId.runtimeType})');
-
-        if (rawStoreId != null) {
-          storeId = int.tryParse(rawStoreId.toString());
-        }
-        if (rawOrderId != null) {
-          orderId = int.tryParse(rawOrderId.toString());
-        }
-
-        if (storeId != null) {
-          context.read<ReviewProvider>().fetchStoreReviews(storeId!);
-        } else {
-          print('ReviewListPage: storeId is NULL after parsing!');
-        }
-      }
-    });
+    // No need for immediate fetch here as didChangeDependencies will trigger it
   }
 
   @override
@@ -82,7 +86,9 @@ class _ReviewListPageState extends State<ReviewListPage> {
                               ),
                               images: review.images,
                               reviewId: review.reviewId,
-                              orderId: orderId, // Pass the orderId used for liking
+                              orderId: review.orderId, // use review's orderId directly
+                              isLiked: review.isLiked,
+                              initialLikeCount: state.remainLikeQuota ?? 0, // Show quota, not counts
                               onTap: null,
                             );
                           },

@@ -17,12 +17,13 @@ public interface RewardTransactionRepository extends JpaRepository<RewardTransac
                 rt.rewardAmount,
                 s.storeName,
                 r.reviewId,
+                o.orderId,
                 rt.createdAt
             )
             from RewardTransaction rt
-            join rt.review r
-            join r.order o
-            join o.store s
+            left join rt.review r
+            left join r.order o
+            left join o.store s
             where rt.customer.customerId = :customerId
               and (:rewardType is null or rt.rewardType = :rewardType)
             """)

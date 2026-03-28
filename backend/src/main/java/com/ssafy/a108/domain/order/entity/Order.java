@@ -84,9 +84,4 @@ public class Order extends BaseEntity {
     }
 
     // 좋아요 차감
-    public void decrementLikeQuota() {
-        if (this.likeQuota > 0) {
-            this.likeQuota--;
-        }
-    }
 }

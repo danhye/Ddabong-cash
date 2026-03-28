@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/router.dart';
 import '../../../../app/theme.dart';
@@ -21,6 +23,8 @@ class ReviewWritePage extends StatefulWidget {
 class _ReviewWritePageState extends State<ReviewWritePage> {
   int _rating = 5;
   final TextEditingController _contentController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  final List<XFile> _selectedImages = [];
 
   @override
   void dispose() {
@@ -30,6 +34,23 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
 
   String _formatDateTime(DateTime dt) {
     return DateFormat('MM.dd HH:mm').format(dt);
+  }
+
+  Future<void> _pickImages() async {
+    final List<XFile> images = await _picker.pickMultiImage();
+    if (images.isNotEmpty) {
+      setState(() {
+        // 이미 5장이 넘지 않도록 제한하며 추가
+        final remaining = 5 - _selectedImages.length;
+        _selectedImages.addAll(images.take(remaining));
+      });
+    }
+  }
+
+  void _removeImage(int index) {
+    setState(() {
+      _selectedImages.removeAt(index);
+    });
   }
 
   @override
@@ -52,30 +73,31 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
                 ? null 
                 : () async {
                     if (_contentController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('리뷰 내용을 입력해주세요.')),
-                      );
                       return;
                     }
+
+                    // 이미지 업로드 로직
+                    List<String> uploadedUrls = [];
+                    if (_selectedImages.isNotEmpty) {
+                      for (var xFile in _selectedImages) {
+                        final url = await reviewProvider.uploadFile(xFile.path);
+                        if (url != null) {
+                          uploadedUrls.add(url);
+                        }
+                      }
+                    }
+
                     final success = await reviewProvider.submitReview(
                       orderId: orderId,
                       content: _contentController.text.trim(),
                       rating: _rating,
+                      imageUrls: uploadedUrls,
                     );
                     if (success) {
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('리뷰가 성공적으로 등록 되었습니다!')),
-                        );
                         // 주문 내역 새로고침 (리뷰 작성 버튼 숨기기 위함)
                         context.read<OrderProvider>().fetchMyOrders();
                         Navigator.pushReplacementNamed(context, AppRoutes.reviewProof);
-                      }
-                    } else {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('리뷰 등록에 실패했습니다. 다시 시도해 주세요.')),
-                        );
                       }
                     }
                   },
@@ -95,7 +117,7 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
                 Text('주문: $storeName · ${_formatDateTime(createdAt)}'),
                 const SizedBox(height: 6),
                 if (args['reviewContractAgreed'] == true)
-                  Text('작성 완료 시 +${rewardAmount}R 적립 예정')
+                  Text('작성 완료 시 +${rewardAmount}원 적립 예정')
                 else
                   const Text('리뷰 이벤트 미참여 (리워드 적립 대상 제외)', style: TextStyle(color: Colors.grey, fontSize: 13)),
               ],
@@ -133,31 +155,75 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
               children: [
                 const Text('사진 첨부', style: TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 12),
-                InkWell(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('갤러리에서 리뷰 사진을 선택합니다.')),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    height: 96,
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.add_photo_alternate_outlined, size: 28, color: Colors.black54),
-                          SizedBox(height: 8),
-                          Text('사진 선택 영역', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.bold)),
-                        ],
+                SizedBox(
+                  height: 96,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      // 사진 추가 버튼
+                      InkWell(
+                        onTap: _pickImages,
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          width: 96,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_photo_alternate_outlined, size: 28, color: Colors.black54),
+                                SizedBox(height: 4),
+                                Text('사진 추가', style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      // 선택된 이미지들
+                      ...List.generate(_selectedImages.length, (index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: Image.file(
+                                  File(_selectedImages[index].path),
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: GestureDetector(
+                                  onTap: () => _removeImage(index),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '최대 5장까지 가능합니다 (${_selectedImages.length}/5)',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
               ],
             ),

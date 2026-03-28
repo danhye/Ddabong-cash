@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_application_1/core/network/dio_provider.dart';
 import 'dart:math';
 import 'dart:convert';
+import 'dart:developer' as developer;
+import '../model/exchange_history_model.dart';
 
 class ExchangeRepository {
   final Dio _dio = DioProvider.dio;
@@ -51,6 +53,39 @@ class ExchangeRepository {
         'success': false,
         'message': errorMessage ?? '오류가 발생했습니다: $e'
       };
+    }
+  }
+
+  Future<ExchangeHistoryResponse?> getMyExchanges({String? status, int page = 0, int size = 20}) async {
+    try {
+      final Map<String, dynamic> queryParams = {
+        'page': page,
+        'size': size,
+      };
+      if (status != null) {
+        queryParams['status'] = status;
+      }
+
+      final response = await _dio.get(
+        '/api/exchanges/me',
+        queryParameters: queryParams,
+      );
+
+      final dynamic responseData = response.data;
+      Map<String, dynamic> json;
+      if (responseData is String) {
+        json = jsonDecode(responseData);
+      } else {
+        json = responseData as Map<String, dynamic>;
+      }
+
+      if (json['code'] == 'SUCCESS' && json['data'] != null) {
+        return ExchangeHistoryResponse.fromJson(json['data']);
+      }
+      return null;
+    } catch (e) {
+      developer.log('Error fetching exchange history: $e');
+      return null;
     }
   }
 }

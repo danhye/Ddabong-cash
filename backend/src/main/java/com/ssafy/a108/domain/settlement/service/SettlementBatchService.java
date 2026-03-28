@@ -93,11 +93,16 @@ public class SettlementBatchService {
                 order.getOrderId(), rewardPool, rewardPaid, rewardRefunded);
 
         // 3. settlements 생성
+        com.ssafy.a108.domain.business.entity.Business business = order.getStore().getBusiness();
         Settlement settlement = Settlement.builder()
                 .order(order)
                 .totalRewardPool(rewardPool)
                 .rewardPaid(rewardPaid)
                 .rewardRefunded(rewardRefunded)
+                .bankCode(business.getBankCode())
+                .accountNo(business.getAccountNo())
+                .status("COMPLETED")
+                .settledAt(LocalDateTime.now())
                 .build();
         settlementRepository.save(settlement);
 

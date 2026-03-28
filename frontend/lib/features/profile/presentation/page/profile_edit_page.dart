@@ -61,12 +61,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 );
               }
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('정보가 수정되었습니다.')));
                 Navigator.pop(context);
               }
             } catch (e) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('수정 실패: $e')));
+                // Silence failure as requested
               }
             }
           },

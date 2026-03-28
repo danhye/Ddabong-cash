@@ -6,6 +6,7 @@ class ReviewListItem {
   final String reviewContent;
   final int? rating;
   final int likeCount;
+  final bool isLiked;
   final List<String> images;
   final String? customerNickname;
   final String reviewStatus;
@@ -19,6 +20,7 @@ class ReviewListItem {
     required this.reviewContent,
     this.rating,
     required this.likeCount,
+    this.isLiked = false,
     this.images = const [],
     this.customerNickname,
     required this.reviewStatus,
@@ -50,6 +52,7 @@ class ReviewListItem {
       reviewContent: json['reviewContent'] ?? '',
       rating: json['rating'] != null ? (json['rating'] as num).toInt() : null,
       likeCount: json['likeCount'] ?? 0,
+      isLiked: json['isLiked'] ?? false,
       images: (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
       customerNickname: json['customerNickname'],
       reviewStatus: json['reviewStatus'] ?? 'ACTIVE',
@@ -63,12 +66,18 @@ class ReviewListResponse {
   final int totalCount;
   final int page;
   final int size;
+  final int? orderId;
+  final int? remainLikeQuota;
+  final bool canLike;
 
   ReviewListResponse({
     required this.reviews,
     required this.totalCount,
     required this.page,
     required this.size,
+    this.orderId,
+    this.remainLikeQuota,
+    this.canLike = false,
   });
 
   factory ReviewListResponse.fromJson(Map<String, dynamic> json) {
@@ -80,6 +89,49 @@ class ReviewListResponse {
       totalCount: (json['totalCount'] as num?)?.toInt() ?? 0,
       page: (json['page'] as num?)?.toInt() ?? 0,
       size: (json['size'] as num?)?.toInt() ?? 0,
+      orderId: (json['orderId'] as num?)?.toInt(),
+      remainLikeQuota: (json['remainLikeQuota'] as num?)?.toInt(),
+      canLike: json['canLike'] ?? false,
+    );
+  }
+}
+
+class ReviewContractOnchainResponse {
+  final int contractId;
+  final String txHash;
+  final String contractAddress;
+  final String txType;
+  final DateTime recordedAt;
+
+  ReviewContractOnchainResponse({
+    required this.contractId,
+    required this.txHash,
+    required this.contractAddress,
+    required this.txType,
+    required this.recordedAt,
+  });
+
+  factory ReviewContractOnchainResponse.fromJson(Map<String, dynamic> json) {
+    DateTime parseDateTime(dynamic value) {
+      if (value == null) return DateTime.now();
+      if (value is String) return DateTime.parse(value);
+      if (value is List) {
+        return DateTime(
+          value[0], value[1], value[2],
+          value.length > 3 ? value[3] : 0,
+          value.length > 4 ? value[4] : 0,
+          value.length > 5 ? value[5] : 0,
+        );
+      }
+      return DateTime.now();
+    }
+
+    return ReviewContractOnchainResponse(
+      contractId: json['contractId'] ?? 0,
+      txHash: json['txHash'] ?? '',
+      contractAddress: json['contractAddress'] ?? '',
+      txType: json['txType'] ?? '',
+      recordedAt: parseDateTime(json['recordedAt']),
     );
   }
 }

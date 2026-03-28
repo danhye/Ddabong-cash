@@ -60,6 +60,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
 
         // Global total remaining likes from state
         final totalLikes = state.totalLikes;
+        print('DEBUG: [OrderHistoryPage] Total Remaining Likes (Header): $totalLikes');
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -117,10 +118,18 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                 final referenceDate = order.deliveredAt ?? order.createdAt;
                 final today = DateTime(now.year, now.month, now.day);
                 final deliveredDate = DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-                final diffDays = today.difference(deliveredDate).inDays;
-                
-                final int reviewDaysLeft = 3 - diffDays;
-                final bool isWithinReviewPeriod = reviewDaysLeft >= 0;
+                final int elapsedDays = today.difference(deliveredDate).inDays;
+                final int diffDays = elapsedDays; // alias for legacy logs
+                final int remainingDays = (3 - elapsedDays).clamp(0, 3);
+                final int reviewDaysLeft = remainingDays;
+                final bool isWithinReviewPeriod = remainingDays > 0;
+
+                print('DEBUG: [OrderHistoryPage] OrderId: ${order.orderId}, Store: ${order.storeName}\n'
+                      '   - Status: ${order.orderStatus}, isDeliveredBadge: $isDelivered, isEvent: $isEvent\n'
+                      '   - remainingLikes: $remainingLikes, hasLikes: $hasLikes\n'
+                      '   - isReviewed: ${order.isReviewed}, Agreed: ${order.reviewContractAgreed}\n'
+                      '   - diffDays: $diffDays, isWithinReviewPeriod: $isWithinReviewPeriod\n'
+                      '   - referenceDate: $referenceDate, today: $today');
 
                 return InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -166,7 +175,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                   Row(
                                     children: [
                                       Text(priceString, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                                      if (order.orderStatus == 'DELIVERED' && isEvent && isWithinReviewPeriod) ...[
+                                      if (order.orderStatus == 'DELIVERED' && isWithinReviewPeriod && (!order.isReviewed || hasLikes)) ...[
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -210,7 +219,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                             ),
                           ],
                         ),
-                        if (isWithinReviewPeriod && isDelivered && (!order.isReviewed || (hasLikes && order.reviewContractAgreed))) ...[
+                        if (isDelivered && isWithinReviewPeriod && (!order.isReviewed || (hasLikes && order.reviewContractAgreed))) ...[
                           const SizedBox(height: 16),
                           Row(
                             children: [
@@ -255,10 +264,33 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                                 ),
                               if (!order.isReviewed && (hasLikes && order.reviewContractAgreed))
                                 const SizedBox(width: 8),
-                              if (hasLikes && order.reviewContractAgreed)
+                              if (!order.isReviewed || (hasLikes && order.reviewContractAgreed))
                                 Expanded(
                                   child: ElevatedButton(
                                   onPressed: () {
+                                    if (!order.isReviewed) {
+                                      showDialog(
+                                        context: context,
+                                        builder: (context) => AlertDialog(
+                                          title: const Row(
+                                            children: [
+                                              Icon(Icons.error_outline, color: Colors.orange),
+                                              SizedBox(width: 8),
+                                              Text('안내', style: TextStyle(fontWeight: FontWeight.bold)),
+                                            ],
+                                          ),
+                                          content: const Text('다른 사람의 리뷰에 좋아요를 누르려면\n먼저 본인의 리뷰를 작성해야 합니다.'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context),
+                                              style: TextButton.styleFrom(foregroundColor: AppColors.brand),
+                                              child: const Text('확인', style: TextStyle(fontWeight: FontWeight.bold)),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      return;
+                                    }
                                     print('Navigating from History to ReviewList with storeId: ${order.storeId}, orderId: ${order.orderId}');
                                     Navigator.pushNamed(context, AppRoutes.reviewList, arguments: {
                                       'storeId': order.storeId,

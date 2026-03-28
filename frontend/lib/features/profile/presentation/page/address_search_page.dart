@@ -94,16 +94,11 @@ class _AddressSearchPageState extends State<AddressSearchPage> {
                               CustomerUpdateRequest(defaultAddress: _searchResults[index]),
                             );
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('${_searchResults[index]} (으)로 주소가 설정되었습니다.')),
-                              );
                               Navigator.pop(context);
                             }
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('주소 설정 실패: $e')),
-                              );
+                              // Silence failure as requested
                             }
                           }
                         },

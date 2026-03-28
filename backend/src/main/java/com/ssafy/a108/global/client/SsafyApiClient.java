@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +24,7 @@ public class SsafyApiClient {
 
     // 공통 헤더 생성 (userKey 포함)
     public Map<String, Object> createHeader(String apiName, String userKey) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         String date = now.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String time = now.format(DateTimeFormatter.ofPattern("HHmmss"));
         String uniqueNo = generateUniqueNo(date, time);
@@ -76,8 +77,8 @@ public class SsafyApiClient {
 
     // 1원 인증 확인
     public boolean checkAuthCode(String accountNo,
-                                 String userKey,
-                                 String authCode) {
+            String userKey,
+            String authCode) {
 
         Map<String, Object> body = new HashMap<>();
         body.put("Header", createHeader("checkAuthCode", userKey));
@@ -110,7 +111,7 @@ public class SsafyApiClient {
 
     // 거래내역에서 인증코드 조회 (시연용)
     public String getAuthCodeFromHistory(String accountNo, String userKey) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         String today = now.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
 
         Map<String, Object> body = new HashMap<>();
@@ -126,8 +127,7 @@ public class SsafyApiClient {
                 "/edu/demandDeposit/inquireTransactionHistoryList", body);
 
         Map<String, Object> rec = (Map<String, Object>) response.get("REC");
-        List<Map<String, Object>> list =
-                (List<Map<String, Object>>) rec.get("list");
+        List<Map<String, Object>> list = (List<Map<String, Object>>) rec.get("list");
 
         // 가장 최근 DDABONG 거래에서 인증코드 추출
         for (Map<String, Object> tx : list) {

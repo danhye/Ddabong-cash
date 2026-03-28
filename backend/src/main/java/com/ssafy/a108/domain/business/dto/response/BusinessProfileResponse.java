@@ -14,6 +14,8 @@ public class BusinessProfileResponse {
     private final String name;
     private final String ownerName;
     private final String businessNumber;
+    private final String bankCode;
+    private final String accountNo;
     private final LocalDateTime createdAt;
 
     public BusinessProfileResponse(User user, Business business) {
@@ -22,6 +24,8 @@ public class BusinessProfileResponse {
         this.name = user.getName();
         this.ownerName = business.getOwnerName();
         this.businessNumber = business.getBusinessNumber();
+        this.bankCode = business.getBankCode();
+        this.accountNo = business.getAccountNo();
         this.createdAt = user.getCreatedAt();
     }
 }

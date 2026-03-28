@@ -28,6 +28,16 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             """)
     Optional<Review> findDetailByReviewId(@Param("reviewId") Integer reviewId);
 
+    @Query("""
+            select r from Review r
+            join fetch r.order o
+            join fetch o.store s
+            join fetch o.customer c
+            join fetch s.business b
+            where o.orderId = :orderId
+            """)
+    Optional<Review> findDetailByOrderId(@Param("orderId") Integer orderId);
+
     @EntityGraph(attributePaths = { "order", "order.store", "images" })
     Page<Review> findByOrder_Customer_CustomerId(Integer customerId, Pageable pageable);
 

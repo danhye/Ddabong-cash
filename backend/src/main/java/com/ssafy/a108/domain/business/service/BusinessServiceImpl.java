@@ -185,6 +185,7 @@ public class BusinessServiceImpl implements BusinessService{
 
         // Business 수정
         business.updateOwnerName(request.getOwnerName());
+        business.updateAccount(request.getBankCode(), request.getAccountNo());
 
         return new BusinessUpdateResponse(user, business);
     }

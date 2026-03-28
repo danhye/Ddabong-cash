@@ -14,6 +14,7 @@ import com.ssafy.a108.domain.order.entity.OrderItem;
 import com.ssafy.a108.domain.order.entity.OrderStatus;
 import com.ssafy.a108.domain.order.repository.OrderItemRepository;
 import com.ssafy.a108.domain.order.repository.OrderRepository;
+import com.ssafy.a108.domain.review.repository.ReviewLikeRepository;
 import com.ssafy.a108.domain.review.entity.Review;
 import com.ssafy.a108.domain.review.repository.ReviewRepository;
 import com.ssafy.a108.domain.settlement.entity.Settlement;
@@ -65,6 +66,7 @@ public class OrderServiceImpl implements OrderService {
     private final MenuRepository menuRepository;
     private final CustomerRepository customerRepository;
     private final ReviewRepository reviewRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
     private final SettlementRepository settlementRepository;
     private final SsafyApiClient ssafyApiClient;
     private final SsafyApiProperties ssafyApiProperties;
@@ -262,11 +264,16 @@ public class OrderServiceImpl implements OrderService {
                 );
 
                 // 2. settlement 즉시 생성
+                com.ssafy.a108.domain.business.entity.Business business = order.getStore().getBusiness();
                 Settlement settlement = Settlement.builder()
                         .order(order)
                         .totalRewardPool(0)
                         .rewardPaid(0)
                         .rewardRefunded(0)
+                        .bankCode(business.getBankCode())
+                        .accountNo(business.getAccountNo())
+                        .status("COMPLETED")
+                        .settledAt(LocalDateTime.now())
                         .build();
                 settlementRepository.save(settlement);
             }
@@ -406,9 +413,26 @@ public class OrderServiceImpl implements OrderService {
                 .map(r -> r.getOrder().getOrderId())
                 .collect(Collectors.toList());
 
+        LocalDateTime minDeliveredAt = LocalDateTime.now().minusDays(3);
+        Integer totalMaxLikes = orderRepository.sumActiveLikeQuotaByCustomerId(customerId, minDeliveredAt);
+        long totalUsedLikes = reviewLikeRepository.countUsedLikesByCustomerId(customerId, minDeliveredAt);
+        int totalLikesValue = (int) (totalMaxLikes - totalUsedLikes);
+
+        // Fetch used counts for the orders on the current page
+        List<Object[]> usedCountList = reviewLikeRepository.countByOrderIds(orderIds);
+        java.util.Map<Integer, Long> usedCountMap = usedCountList.stream()
+                .collect(Collectors.toMap(
+                        arr -> (Integer) arr[0],
+                        arr -> (Long) arr[1]
+                ));
+
         List<OrderListResponse.OrderSummaryInfo> orders = orderPage
                 .getContent().stream()
-                .map(order -> OrderListResponse.OrderSummaryInfo.builder()
+                .map(order -> {
+                    int usedCount = usedCountMap.getOrDefault(order.getOrderId(), 0L).intValue();
+                    int remainingQuota = Math.max(0, order.getLikeQuota() - usedCount);
+
+                    return OrderListResponse.OrderSummaryInfo.builder()
                         .orderId(order.getOrderId())
                         .storeId(order.getStore().getStoreId())
                         .storeName(order.getStore().getStoreName())
@@ -416,20 +440,18 @@ public class OrderServiceImpl implements OrderService {
                         .orderStatus(order.getOrderStatus().name())
                         .reviewContractAgreed(order.getReviewContractAgreed())
                         .rewardPool(order.getRewardPool())
-                        .likeQuota((int) order.getLikeQuota())
+                        .likeQuota(remainingQuota)
                         .createdAt(order.getCreatedAt())
                         .deliveredAt(order.getDeliveredAt())
                         .isReviewed(reviewedOrderIds.contains(order.getOrderId()))
-                        .build())
+                        .build();
+                })
                 .collect(Collectors.toList());
 
-        LocalDateTime minDeliveredAt = LocalDateTime.now().minusDays(3);
-        Integer totalLikes = orderRepository.sumActiveLikeQuotaByCustomerId(customerId, minDeliveredAt);
-        
         return OrderListResponse.builder()
                 .orders(orders)
                 .totalCount(orderPage.getTotalElements())
-                .totalLikes(totalLikes)
+                .totalLikes(totalLikesValue)
                 .page(page)
                 .size(size)
                 .build();
@@ -472,7 +494,7 @@ public class OrderServiceImpl implements OrderService {
                 .orderStatus(order.getOrderStatus().name())
                 .reviewContractAgreed(order.getReviewContractAgreed())
                 .rewardPool(order.getRewardPool())
-                .likeQuota((int) order.getLikeQuota())
+                .likeQuota(Math.max(0, (int) order.getLikeQuota() - (int) reviewLikeRepository.countByOrder_OrderId(orderId)))
                 .deliveredAt(order.getDeliveredAt())
                 .createdAt(order.getCreatedAt())
                 .isReviewed(isReviewed)

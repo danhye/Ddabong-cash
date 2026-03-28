@@ -216,6 +216,11 @@ public class ReviewService {
                     ));
         }
 
+        // 현재 사용자가 좋아요 누른 리뷰 ID 목록 조회
+        Set<Integer> likedReviewIds = reviews.isEmpty() ? Collections.emptySet() :
+                new HashSet<>(reviewLikeRepository.findLikedReviewIds(
+                        reviews.stream().map(Review::getReviewId).toList(), customerId));
+
         List<ReviewListResponse.ReviewListItem> items = reviews.stream()
                 .map(review -> ReviewListResponse.ReviewListItem.builder()
                         .reviewId(review.getReviewId())
@@ -224,6 +229,7 @@ public class ReviewService {
                         .reviewContent(review.getReviewContent())
                         .rating(review.getRating() == null ? null : review.getRating().intValue())
                         .likeCount(likeCountMap.getOrDefault(review.getReviewId(), 0L).intValue())
+                        .isLiked(likedReviewIds.contains(review.getReviewId()))
                         .images(review.getImages().stream().map(ReviewImage::getImageUrl).toList())
                         .customerNickname(review.getOrder().getCustomer().getNickname())
                         .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
@@ -280,6 +286,11 @@ public class ReviewService {
                     ));
         }
 
+        // 현재 사용자가 좋아요 누른 리뷰 ID 목록 조회
+        Set<Integer> likedReviewIds = (customerId == null || reviews.isEmpty()) ? Collections.emptySet() :
+                new HashSet<>(reviewLikeRepository.findLikedReviewIds(
+                        reviews.stream().map(Review::getReviewId).toList(), customerId));
+
         List<ReviewListResponse.ReviewListItem> items = reviews.stream()
                 .map(review -> ReviewListResponse.ReviewListItem.builder()
                         .reviewId(review.getReviewId())
@@ -289,6 +300,7 @@ public class ReviewService {
                         .reviewContent(review.getReviewContent())
                         .rating(review.getRating() == null ? null : review.getRating().intValue())
                         .likeCount(likeCountMap.getOrDefault(review.getReviewId(), 0L).intValue())
+                        .isLiked(likedReviewIds.contains(review.getReviewId()))
                         .images(review.getImages().stream().map(ReviewImage::getImageUrl).toList())
                         .customerNickname(review.getOrder().getCustomer().getNickname())
                         .reviewStatus(review.getReviewStatus() != null ? review.getReviewStatus().name() : "ACTIVE")
@@ -300,6 +312,7 @@ public class ReviewService {
         boolean canLike = false;
         LocalDateTime likeExpiredAt = null;
         Integer remainLikeQuota = 0;
+        Integer orderId = null;
 
         if (customerId != null) {
             LocalDateTime cutoff = LocalDateTime.now().minusDays(3);
@@ -309,6 +322,7 @@ public class ReviewService {
             if (likeableOrder.isPresent()) {
                 Order order = likeableOrder.get();
                 likeExpiredAt = order.getDeliveredAt().plusDays(3);
+                orderId = order.getOrderId();
 
                 Review myReview = reviewRepository
                         .findByOrder_OrderId(order.getOrderId())
@@ -320,8 +334,7 @@ public class ReviewService {
 
                     long usedLikeCount = reviewLikeRepository
                             .countByOrder_OrderId(order.getOrderId());
-                    remainLikeQuota = (int) (order.getLikeQuota()
-                            - usedLikeCount);
+                    remainLikeQuota = (int) (order.getLikeQuota() - usedLikeCount);
                     canLike = remainLikeQuota > 0;
                 }
             }
@@ -335,6 +348,7 @@ public class ReviewService {
                 .canLike(canLike)
                 .likeExpiredAt(likeExpiredAt)
                 .remainLikeQuota(remainLikeQuota)
+                .orderId(orderId) // Add this
                 .build();
     }
 }

@@ -73,9 +73,16 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         final referenceDate = order.deliveredAt ?? order.createdAt;
         final today = DateTime(now.year, now.month, now.day);
         final deliveredDate = DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-        final diffDays = today.difference(deliveredDate).inDays;
-        final int reviewDaysLeft = 3 - diffDays;
-        final bool isWithinReviewPeriod = isDelivered && reviewDaysLeft >= 0;
+        final int diffDays = today.difference(deliveredDate).inDays;
+        final int reviewDaysLeft = (3 - diffDays).clamp(1, 3).toInt();
+        final bool isWithinReviewPeriod = isDelivered && diffDays >= 0 && diffDays <= 2;
+
+        print('DEBUG: [OrderDetailPage] OrderId: ${order.orderId}, Store: ${order.storeName}\n'
+              '   - Status: ${order.orderStatus}, isDeliveredBadge: $isDelivered, isEvent: $isEvent\n'
+              '   - remainingLikes: $remainingLikes, hasLikes: $hasLikes\n'
+              '   - isReviewed: ${order.isReviewed}, Agreed: ${order.reviewContractAgreed}\n'
+              '   - diffDays: $diffDays, isWithinReviewPeriod: $isWithinReviewPeriod\n'
+              '   - referenceDate: $referenceDate, today: $today');
 
         return AppPageShell(
           title: '주문 상세',
@@ -99,7 +106,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        if (isEvent && isDelivered && isWithinReviewPeriod) ...[
+                        if (isWithinReviewPeriod && (!order.isReviewed || hasLikes)) ...[
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -189,7 +196,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                       ),
                     if (!order.isReviewed && (hasLikes && order.reviewContractAgreed))
                       const SizedBox(width: 8),
-                    if (hasLikes && order.reviewContractAgreed)
+                    if (!order.isReviewed || (hasLikes && order.reviewContractAgreed))
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () => Navigator.pushNamed(context, AppRoutes.reviewList, arguments: {

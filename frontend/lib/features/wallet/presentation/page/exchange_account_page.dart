@@ -59,9 +59,6 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
 
   Future<void> _handleSave() async {
     if (_selectedBank == null || _accountController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('은행과 계좌번호를 입력해주세요.')),
-      );
       return;
     }
 
@@ -98,18 +95,13 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('인증 요청 실패: $e')),
-        );
+        // Silence failure as requested
       }
     }
   }
 
   Future<void> _handleVerify() async {
     if (_authCodeController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('인증번호를 입력해주세요.')),
-      );
       return;
     }
 
@@ -124,9 +116,6 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
       );
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('계좌가 성공적으로 등록되었습니다.')),
-        );
         // Refresh RewardProvider state to show the new account immediately
         // ignore: use_build_context_synchronously
         context.read<RewardProvider>().fetchRewardHistory();
@@ -134,9 +123,7 @@ class _ExchangeAccountPageState extends State<ExchangeAccountPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('계좌 등록 실패: $e')),
-        );
+        // Silence failure as requested
       }
     }
   }

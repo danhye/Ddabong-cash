@@ -36,6 +36,8 @@ class BusinessProfile {
   final String name;
   final String ownerName;
   final String businessNumber;
+  final String? bankCode;
+  final String? accountNo;
 
   BusinessProfile({
     required this.businessId,
@@ -43,6 +45,8 @@ class BusinessProfile {
     required this.name,
     required this.ownerName,
     required this.businessNumber,
+    this.bankCode,
+    this.accountNo,
   });
 
   factory BusinessProfile.fromJson(Map<String, dynamic> json) {
@@ -52,6 +56,8 @@ class BusinessProfile {
       name: json['name'],
       ownerName: json['ownerName'],
       businessNumber: json['businessNumber'],
+      bankCode: json['bankCode'],
+      accountNo: json['accountNo'],
     );
   }
 }

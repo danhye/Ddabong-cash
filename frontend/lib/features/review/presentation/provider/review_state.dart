@@ -6,6 +6,10 @@ class ReviewState {
   final String? errorMessage;
   final int totalCount;
   final int page;
+  final ReviewContractOnchainResponse? onchainInfo;
+  final int? orderId;
+  final int? remainLikeQuota;
+  final bool canLike;
 
   ReviewState({
     this.storeReviews = const [],
@@ -13,6 +17,10 @@ class ReviewState {
     this.errorMessage,
     this.totalCount = 0,
     this.page = 0,
+    this.onchainInfo,
+    this.orderId,
+    this.remainLikeQuota,
+    this.canLike = false,
   });
 
   ReviewState copyWith({
@@ -21,6 +29,10 @@ class ReviewState {
     String? errorMessage,
     int? totalCount,
     int? page,
+    ReviewContractOnchainResponse? onchainInfo,
+    int? orderId,
+    int? remainLikeQuota,
+    bool? canLike,
   }) {
     return ReviewState(
       storeReviews: storeReviews ?? this.storeReviews,
@@ -28,6 +40,10 @@ class ReviewState {
       errorMessage: errorMessage,
       totalCount: totalCount ?? this.totalCount,
       page: page ?? this.page,
+      onchainInfo: onchainInfo ?? this.onchainInfo,
+      orderId: orderId ?? this.orderId,
+      remainLikeQuota: remainLikeQuota ?? this.remainLikeQuota,
+      canLike: canLike ?? this.canLike,
     );
   }
 }

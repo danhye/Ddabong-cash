@@ -47,7 +47,12 @@ class _ExchangeRequestPageState extends State<ExchangeRequestPage> {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
-                Navigator.pushNamed(context, AppRoutes.exchangeAccount);
+                Navigator.pushNamed(context, AppRoutes.exchangeAccount).then((_) {
+                  // Re-fetch after coming back from account link page
+                  if (mounted) {
+                    context.read<RewardProvider>().fetchRewardHistory();
+                  }
+                });
               },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.brand),
               child: const Text('계좌 연결하러 가기', style: TextStyle(color: Colors.white)),
@@ -61,24 +66,15 @@ class _ExchangeRequestPageState extends State<ExchangeRequestPage> {
     // 2. Validate amount
     final amountText = _amountController.text.trim();
     if (amountText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('환전할 금액을 입력해 주세요.')),
-      );
       return;
     }
 
     final amount = int.tryParse(amountText);
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('올바른 금액을 입력해 주세요.')),
-      );
       return;
     }
 
     if (amount > (state.walletBalance ?? 0)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('보유한 리워드보다 많은 금액은 환전할 수 없습니다.')),
-      );
       return;
     }
 
@@ -103,9 +99,7 @@ class _ExchangeRequestPageState extends State<ExchangeRequestPage> {
         ),
       );
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.error ?? '환전 신청에 실패했습니다.')),
-      );
+      // Silence failure as requested
     }
   }
 

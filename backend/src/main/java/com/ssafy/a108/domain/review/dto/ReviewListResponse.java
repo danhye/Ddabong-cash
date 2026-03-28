@@ -18,6 +18,7 @@ public class ReviewListResponse {
     private boolean canLike;
     private LocalDateTime likeExpiredAt;
     private Integer remainLikeQuota;
+    private Integer orderId;
 
     @Getter
     @Builder
@@ -29,6 +30,7 @@ public class ReviewListResponse {
         private String reviewContent;
         private Integer rating;
         private Integer likeCount;
+        private Boolean isLiked;
         private List<String> images;
         private String customerNickname;
         private String reviewStatus;

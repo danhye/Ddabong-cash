@@ -19,6 +19,9 @@ class ReviewProvider extends ChangeNotifier {
         storeReviews: response.reviews,
         totalCount: response.totalCount,
         page: response.page,
+        orderId: response.orderId,
+        remainLikeQuota: response.remainLikeQuota,
+        canLike: response.canLike,
         isLoading: false,
       );
     } else {
@@ -56,7 +59,31 @@ class ReviewProvider extends ChangeNotifier {
     return success;
   }
 
+  Future<String?> uploadFile(String filePath) async {
+    return await _repository.uploadFile(filePath);
+  }
+
   Future<Map<String, dynamic>> likeReview(int reviewId, int orderId) async {
-    return await _repository.likeReview(reviewId, orderId);
+    final result = await _repository.likeReview(reviewId, orderId);
+    if (result['success'] == true) {
+      if (_state.remainLikeQuota != null && _state.remainLikeQuota! > 0) {
+        _state = _state.copyWith(remainLikeQuota: _state.remainLikeQuota! - 1);
+        notifyListeners();
+      }
+    }
+    return result;
+  }
+
+  Future<void> fetchOnchainInfo(int contractId) async {
+    _state = _state.copyWith(isLoading: true, errorMessage: null);
+    notifyListeners();
+
+    final response = await _repository.getContractOnchain(contractId);
+    if (response != null) {
+      _state = _state.copyWith(onchainInfo: response, isLoading: false);
+    } else {
+      _state = _state.copyWith(isLoading: false, errorMessage: '온체인 정보를 가져오는데 실패했습니다.');
+    }
+    notifyListeners();
   }
 }

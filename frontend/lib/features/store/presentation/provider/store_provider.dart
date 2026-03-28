@@ -65,4 +65,73 @@ class StoreProvider with ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // --- Business Menu Management ---
+
+  Future<void> fetchBusinessStoreMenus(int storeId) async {
+    _state = _state.copyWith(isLoading: true, error: null);
+    notifyListeners();
+
+    try {
+      final menus = await _repository.getBusinessStoreMenus(storeId);
+      _state = _state.copyWith(menus: menus, isLoading: false);
+    } catch (e) {
+      _state = _state.copyWith(isLoading: false, error: e.toString());
+    }
+    notifyListeners();
+  }
+
+  Future<MenuInfo?> fetchMenuDetail(int storeId, int menuId) async {
+    _state = _state.copyWith(isLoading: true, error: null);
+    notifyListeners();
+
+    try {
+      final menu = await _repository.getMenuDetail(storeId, menuId);
+      _state = _state.copyWith(isLoading: false);
+      notifyListeners();
+      return menu;
+    } catch (e) {
+      _state = _state.copyWith(isLoading: false, error: e.toString());
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> createMenu(int storeId, String name, int price, String? imageUrl) async {
+    final data = {
+      'menuName': name,
+      'price': price,
+      'menuImage': imageUrl,
+    };
+    final success = await _repository.createMenu(storeId, data);
+    if (success) {
+      await fetchBusinessStoreMenus(storeId);
+    }
+    return success;
+  }
+
+  Future<bool> updateMenu(int storeId, int menuId, String name, int price, String? imageUrl) async {
+    final data = {
+      'menuName': name,
+      'price': price,
+      'menuImage': imageUrl,
+    };
+    final success = await _repository.updateMenu(storeId, menuId, data);
+    if (success) {
+      await fetchBusinessStoreMenus(storeId);
+    }
+    return success;
+  }
+
+  Future<bool> updateMenuStatus(int storeId, int menuId, String status) async {
+    final success = await _repository.updateMenuStatus(storeId, menuId, status);
+    if (success) {
+      await fetchBusinessStoreMenus(storeId);
+    }
+    return success;
+  }
+
+  Future<String?> uploadMenuImage(String filePath) async {
+    return await _repository.uploadMenuImage(filePath);
+  }
 }

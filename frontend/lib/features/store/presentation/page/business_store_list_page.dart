@@ -4,6 +4,7 @@ import '../../../../app/theme.dart';
 import '../../../auth/presentation/provider/auth_provider.dart';
 import '../provider/store_provider.dart';
 import '../../data/model/store_model.dart';
+import 'business_menu_list_page.dart';
 import 'package:flutter_application_1/features/report/presentation/page/business_analysis_page.dart';
 import 'package:intl/intl.dart';
 
@@ -261,7 +262,17 @@ class _BusinessStoreListPageState extends State<BusinessStoreListPage> {
                     _buildIconButton(
                       icon: Icons.restaurant_menu_rounded,
                       label: '메뉴',
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => BusinessMenuListPage(
+                              storeId: store.storeId,
+                              storeName: store.storeName,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(width: 8),
                     Expanded(

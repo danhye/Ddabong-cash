@@ -45,6 +45,26 @@ class ReviewRepository {
     }
   }
 
+  Future<String?> uploadFile(String filePath) async {
+    try {
+      String fileName = filePath.split('/').last;
+      FormData formData = FormData.fromMap({
+        "file": await MultipartFile.fromFile(filePath, filename: fileName),
+      });
+
+      final response = await _dio.post('/api/files/upload', data: formData);
+      final json = response.data is String ? jsonDecode(response.data) : response.data;
+
+      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+        return json['data']['fileUrl'];
+      }
+      return null;
+    } catch (e) {
+      print('File Upload Error: $e');
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> likeReview(int reviewId, int orderId) async {
     try {
       final response = await _dio.post(
@@ -59,10 +79,14 @@ class ReviewRepository {
         ),
       );
       final json = response.data is String ? jsonDecode(response.data) : response.data;
-      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+      if ((response.statusCode == 200 || response.statusCode == 201) && json['code'] == 'SUCCESS') {
         return {'success': true};
       }
-      return {'success': false, 'message': json['message'] ?? '알 수 없는 오류가 발생했습니다.'};
+      return {
+        'success': false, 
+        'code': json['code'], // Include code here!
+        'message': json['message'] ?? '알 수 없는 오류가 발생했습니다.'
+      };
     } catch (e) {
       print('Review Like Error: $e');
       String? errorMessage;
@@ -80,6 +104,20 @@ class ReviewRepository {
         'code': errorCode,
         'message': errorMessage ?? '좋아요 반영에 실패했습니다. (할당량 초과 또는 만료)',
       };
+    }
+  }
+
+  Future<ReviewContractOnchainResponse?> getContractOnchain(int contractId) async {
+    try {
+      final response = await _dio.get('/api/contracts/$contractId/onchain');
+      final json = response.data is String ? jsonDecode(response.data) : response.data;
+      if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
+        return ReviewContractOnchainResponse.fromJson(json['data']);
+      }
+      return null;
+    } catch (e) {
+      print('Fetch Onchain Info Error: $e');
+      return null;
     }
   }
 }

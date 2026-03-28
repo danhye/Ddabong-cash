@@ -165,6 +165,23 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> registerBusinessAccount(String bankCode, String accountNo) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final request = BusinessUpdateRequest(
+        bankCode: bankCode,
+        accountNo: accountNo,
+      );
+      await _repository.updateBusinessProfile(request);
+      _businessProfile = await _repository.fetchBusinessProfile();
+      notifyListeners();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> registerAccount(String bankCode, String accountNo, String authCode) async {
     _isLoading = true;
     notifyListeners();

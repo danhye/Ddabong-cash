@@ -31,10 +31,6 @@ public class JwtFilter extends OncePerRequestFilter {
             "/api/customers/auth/**",
             "/api/businesses/auth/**",
             "/api/auth/reissue",
-            "/api/stores",
-            "/api/stores/*",
-            "/api/stores/**",
-            "/api/stores/*/menus",
             "/api/ai/stores/*/report/customer",
             "/api/admin.*" // 플랫폼 계좌 내역 확인용
     );
@@ -55,16 +51,18 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String requestUri = request.getRequestURI();
 
-        // Skip JWT validation for whitelisted paths
-        if (isWhiteListed(requestUri)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+        boolean isWhiteListed = isWhiteListed(requestUri);
 
         // Authorization header check
         String token = extractToken(request);
+        
         if (token == null) {
-            sendErrorResponse(response, ErrorCode.UNAUTHORIZED);
+            if (!isWhiteListed) {
+                sendErrorResponse(response, ErrorCode.UNAUTHORIZED);
+                return;
+            }
+            // Whitelisted + No Token = Proceed as anonymous
+            filterChain.doFilter(request, response);
             return;
         }
 
@@ -102,8 +100,12 @@ public class JwtFilter extends OncePerRequestFilter {
 
     // Whitelist match
     private boolean isWhiteListed(String uri) {
-        return WHITE_LIST.stream()
-                .anyMatch(pattern -> pathMatcher.match(pattern, uri));
+        for (String pattern : WHITE_LIST) {
+            if (pathMatcher.match(pattern, uri)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Write error response

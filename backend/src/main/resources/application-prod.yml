@@ -76,5 +76,5 @@ web3:
     review-ledger-function: ${WEB3_REVIEW_LEDGER_FUNCTION}
     reward-token-address: ${WEB3_REWARD_TOKEN_ADDRESS}
     reward-token-function: transfer
-  gas-price: 20000000000
-  gas-limit: 300000
+  gas-price: 100000000   # 0.1 Gwei
+  gas-limit: 90000

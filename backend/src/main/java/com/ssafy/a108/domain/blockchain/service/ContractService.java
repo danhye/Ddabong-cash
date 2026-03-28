@@ -98,7 +98,7 @@ public class ContractService {
                             .txHash(txHash)
                             .contractAddress(blockchainService.getContractAddress())
                             .txType(BlockchainTxType.REVIEW_CONTRACT)
-                            .referenceId(review.getReviewId())
+                            .referenceId(order.getOrderId())
                             .build()
             );
 
@@ -253,26 +253,45 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public ReviewContractOnchainResponse getReviewContractOnchainInfo(Integer userId, Integer contractId) {
-        Review review = reviewRepository.findDetailByReviewId(contractId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.CONTRACT_NOT_FOUND));
+        // Try to find by orderId first (new standard)
+        Review review = reviewRepository.findDetailByOrderId(contractId).orElse(null);
 
-        Order order = review.getOrder();
-        Integer customerId = order.getCustomer().getCustomerId();
-        Integer businessId = order.getStore().getBusiness().getBusinessId();
-        if (!userId.equals(customerId) && !userId.equals(businessId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
+        // Fallback: If not found by orderId, try finding by reviewId (legacy support)
+        if (review == null) {
+            review = reviewRepository.findDetailByReviewId(contractId).orElse(null);
         }
 
+        if (review != null) {
+            Order order = review.getOrder();
+            Integer customerId = order.getCustomer().getCustomerId();
+            Integer businessId = order.getStore().getBusiness().getBusinessId();
+            if (!userId.equals(customerId) && !userId.equals(businessId)) {
+                throw new BusinessException(ErrorCode.FORBIDDEN);
+            }
+        }
+
+        // Try searching for transaction by the provided contractId (assumed to be orderId in new standard)
         BlockchainTransaction transaction = blockchainTransactionRepository
                 .findByTxTypeAndReferenceId(BlockchainTxType.REVIEW_CONTRACT, contractId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BLOCKCHAIN_RECORD_NOT_FOUND));
+                .orElse(null);
+
+        // Fallback: If not found, and we have a review, try searching by reviewId
+        if (transaction == null && review != null) {
+            transaction = blockchainTransactionRepository
+                    .findByTxTypeAndReferenceId(BlockchainTxType.REVIEW_CONTRACT, review.getReviewId())
+                    .orElse(null);
+        }
+
+        if (review == null && transaction == null) {
+            throw new BusinessException(ErrorCode.CONTRACT_NOT_FOUND);
+        }
 
         return ReviewContractOnchainResponse.builder()
                 .contractId(contractId)
-                .txHash(transaction.getTxHash())
-                .contractAddress(transaction.getContractAddress())
-                .txType(transaction.getTxType().name())
-                .recordedAt(transaction.getCreatedAt())
+                .txHash(transaction != null ? transaction.getTxHash() : null)
+                .contractAddress(transaction != null ? transaction.getContractAddress() : null)
+                .txType(transaction != null ? transaction.getTxType().name() : null)
+                .recordedAt(transaction != null ? transaction.getCreatedAt() : null)
                 .build();
     }
 }

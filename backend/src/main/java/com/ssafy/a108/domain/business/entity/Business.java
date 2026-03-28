@@ -29,16 +29,33 @@ public class Business extends BaseEntity {
     @Column(name = "owner_name", nullable = false, length = 100)
     private String ownerName;
 
+    @Column(name = "bank_code", length = 3)
+    private String bankCode;
+
+    @Column(name = "account_no", length = 20)
+    private String accountNo;
+
     @Builder
-    public Business(User user, String businessNumber, String ownerName) {
+    public Business(User user, String businessNumber, String ownerName, String bankCode, String accountNo) {
         this.user = user;
         this.businessNumber = businessNumber;
         this.ownerName = ownerName;
+        this.bankCode = bankCode;
+        this.accountNo = accountNo;
     }
 
     public void updateOwnerName(String ownerName) {
         if (ownerName != null && !ownerName.isBlank()) {
             this.ownerName = ownerName;
+        }
+    }
+
+    public void updateAccount(String bankCode, String accountNo) {
+        if (bankCode != null && !bankCode.isBlank()) {
+            this.bankCode = bankCode;
+        }
+        if (accountNo != null && !accountNo.isBlank()) {
+            this.accountNo = accountNo;
         }
     }
 }

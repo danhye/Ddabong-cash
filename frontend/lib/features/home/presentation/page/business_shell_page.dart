@@ -6,6 +6,8 @@ import 'package:flutter_application_1/features/profile/presentation/page/busines
 import 'package:flutter_application_1/features/order/presentation/page/business_order_history_page.dart';
 import 'package:flutter_application_1/features/store/presentation/page/business_store_list_page.dart';
 
+import 'package:flutter_application_1/features/business/presentation/page/business_settlement_page.dart';
+
 class BusinessShellPage extends StatefulWidget {
   const BusinessShellPage({super.key});
 
@@ -19,7 +21,7 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
   final pages = [
     const BusinessStoreListPage(),
     const BusinessOrderHistoryPage(),
-    const Center(child: Text('정산 관리 (준비 중)')),
+    const BusinessSettlementPage(),
     const BusinessProfilePage(),
   ];
 
@@ -59,11 +61,7 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
       ),
       floatingActionButton: currentIndex == 0
           ? FloatingActionButton.extended(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('매장 추가 기능은 준비 중입니다.')),
-                );
-              },
+              onPressed: () {},
               backgroundColor: AppColors.brand,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),

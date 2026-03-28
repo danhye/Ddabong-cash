@@ -3,6 +3,7 @@ import '../../data/repository/reward_repository.dart';
 import '../../data/repository/exchange_repository.dart';
 import '../../../wallet/data/repository/account_repository.dart';
 import '../../data/model/reward_transaction_model.dart';
+import '../../data/model/exchange_history_model.dart';
 import '../../../wallet/data/model/wallet_balance_model.dart';
 import '../../../wallet/data/model/account_model.dart';
 import 'reward_state.dart';
@@ -20,24 +21,27 @@ class RewardProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         _repository.getRewardHistory(rewardType: rewardType, page: page, size: size),
         _repository.getWalletBalance(),
         _accountRepository.getAccount(),
+        _exchangeRepository.getMyExchanges(page: page, size: size),
       ]);
       
       final rewardHistory = results[0] as RewardHistory?;
       final walletBalance = results[1] as WalletBalance?;
       final linkedAccount = results[2] as AccountModel?;
+      final exchangeHistory = results[3] as ExchangeHistoryResponse?;
 
       _state = _state.copyWith(
         rewardHistory: rewardHistory,
+        exchangeHistory: exchangeHistory,
         walletBalance: walletBalance?.balance,
         linkedAccount: linkedAccount,
         isLoading: false,
       );
 
-      if (rewardHistory == null && walletBalance == null) {
+      if (rewardHistory == null && walletBalance == null && exchangeHistory == null) {
          _state = _state.copyWith(error: '데이터를 불러올 수 없습니다.');
       }
     } catch (e) {

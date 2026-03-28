@@ -56,9 +56,6 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
       storeName: store.storeName,
       storeRewardAmount: store.storeRewardAmount,
     ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${menu.menuName}가 장바구니에 담겼습니다.'), duration: const Duration(seconds: 1)),
-    );
   }
 
   @override
@@ -195,7 +192,10 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                                           onTap: () => Navigator.pushNamed(
                                             context,
                                             AppRoutes.reviewList,
-                                            arguments: store.storeId,
+                                            arguments: {
+                                              'storeId': store.storeId,
+                                              'orderId': reviewProvider.state.orderId,
+                                            },
                                           ),
                                           borderRadius: BorderRadius.circular(16),
                                           child: Ink(
@@ -270,7 +270,10 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                                     onTap: () => Navigator.pushNamed(
                                       context,
                                       AppRoutes.reviewList,
-                                      arguments: store.storeId,
+                                      arguments: {
+                                        'storeId': store.storeId,
+                                        'orderId': reviewProvider.state.orderId,
+                                      },
                                     ),
                                     borderRadius: BorderRadius.circular(16),
                                     child: Ink(
@@ -339,19 +342,20 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        if (menus.isEmpty)
+                        if (menus.where((m) => m.menuStatus != 'STOP').isEmpty)
                           const Center(child: Padding(
                             padding: EdgeInsets.all(20.0),
                             child: Text('등록된 메뉴가 없습니다.'),
                           ))
                         else
-                          ...menus.map(
+                          ...menus.where((m) => m.menuStatus != 'STOP').map(
                             (menu) => Column(
                               children: [
                                 MenuItemTile(
                                   name: menu.menuName,
                                   description: '',
                                   price: '${menu.price.toString().replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")}원',
+                                  isSoldOut: menu.menuStatus == 'SOLDOUT',
                                   onAdd: () => _addToCart(store, menu),
                                 ),
                                 const Divider(),

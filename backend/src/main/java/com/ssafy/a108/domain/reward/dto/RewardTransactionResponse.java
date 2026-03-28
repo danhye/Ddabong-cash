@@ -16,5 +16,6 @@ public class RewardTransactionResponse {
     private Integer rewardAmount;
     private String storeName;
     private Integer reviewId;
+    private Integer orderId;
     private LocalDateTime createdAt;
 }

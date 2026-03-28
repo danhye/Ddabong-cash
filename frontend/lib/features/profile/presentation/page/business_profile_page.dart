@@ -3,6 +3,7 @@ import 'package:flutter_application_1/app/router.dart';
 import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/features/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_application_1/shared/widgets/section_card.dart';
+import 'package:flutter_application_1/features/profile/presentation/page/business_account_page.dart';
 import 'package:provider/provider.dart';
 
 class BusinessProfilePage extends StatelessWidget {
@@ -12,10 +13,11 @@ class BusinessProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final menus = [
-      ('매장 정보 수정', AppRoutes.profileEdit), // Reuse or create new if needed
-      ('정산 내역 관리', ''),
-      ('서비스 약관', AppRoutes.terms),
-      ('고객센터', ''),
+      ('매장 정보 수정', AppRoutes.profileEdit, null),
+      ('계좌 관리', '', const BusinessAccountPage()),
+      ('정산 내역 관리', '', null),
+      ('서비스 약관', AppRoutes.terms, null),
+      ('고객센터', '', null),
     ];
 
     return ListView(
@@ -55,7 +57,12 @@ class BusinessProfilePage extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
               onTap: () {
-                if (menu.$2.isNotEmpty) {
+                if (menu.$3 != null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => menu.$3!),
+                  );
+                } else if (menu.$2.isNotEmpty) {
                   Navigator.pushNamed(context, menu.$2);
                 }
               },

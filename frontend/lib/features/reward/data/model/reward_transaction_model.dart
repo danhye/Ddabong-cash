@@ -32,6 +32,7 @@ class RewardTransaction {
   final int rewardAmount;
   final String storeName;
   final int? reviewId;
+  final int? orderId;
   final DateTime createdAt;
 
   RewardTransaction({
@@ -41,6 +42,7 @@ class RewardTransaction {
     required this.storeName,
     required this.createdAt,
     this.reviewId,
+    this.orderId,
   });
 
   factory RewardTransaction.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,7 @@ class RewardTransaction {
       rewardAmount: json['rewardAmount'],
       storeName: json['storeName'],
       reviewId: json['reviewId'],
+      orderId: json['orderId'],
       createdAt: DateTime.parse(json['createdAt']),
     );
   }

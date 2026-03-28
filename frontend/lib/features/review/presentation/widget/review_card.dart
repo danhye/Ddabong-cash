@@ -16,6 +16,8 @@ class ReviewCard extends StatelessWidget {
     this.likeRewardStatus = '좋아요 보상 지급 가능',
     this.reviewId,
     this.orderId,
+    this.isLiked = false,
+    this.initialLikeCount = 0,
     this.onTap,
   });
 
@@ -28,6 +30,8 @@ class ReviewCard extends StatelessWidget {
   final String likeRewardStatus;
   final int? reviewId;
   final int? orderId;
+  final bool isLiked;
+  final int initialLikeCount;
   final VoidCallback? onTap;
 
   @override
@@ -134,7 +138,12 @@ class ReviewCard extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  ReviewLikeButton(reviewId: reviewId, orderId: orderId),
+                  ReviewLikeButton(
+                    reviewId: reviewId, 
+                    orderId: orderId,
+                    isLiked: isLiked,
+                    initialCount: initialLikeCount,
+                  ),
                   const Spacer(),
                   Text(
                     likeRewardStatus,

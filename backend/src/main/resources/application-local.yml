@@ -31,6 +31,11 @@ spring:
       port: 6379
       timeout: 3000ms
 
+  jackson:
+    time-zone: Asia/Seoul
+    serialization:
+      write-dates-as-timestamps: false
+
 jwt:
   secret: ${JWT_SECRET}
   access-token-expiration: 1800000
@@ -44,6 +49,7 @@ encryption:
 
 server:
   port: 8080
+
 
 ssafy:
   api:
@@ -63,10 +69,10 @@ web3:
   rpc-url: ${WEB3_RPC_URL}
   private-key: ${WEB3_PRIVATE_KEY}
   chain-id: ${WEB3_CHAIN_ID}
+  gas-price: 100000000   # 0.1 Gwei
+  gas-limit: 90000
   contract:
     review-ledger-address: ${WEB3_REVIEW_LEDGER_ADDRESS}
     review-ledger-function: ${WEB3_REVIEW_LEDGER_FUNCTION}
     reward-token-address: ${WEB3_REWARD_TOKEN_ADDRESS}
     reward-token-function: transfer
-    gas-price: 1000000000   # 1 Gwei
-    gas-limit: 100000

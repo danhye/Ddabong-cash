@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/app/theme.dart';
 import 'package:flutter_application_1/app/router.dart';
 import 'package:flutter_application_1/shared/widgets/section_card.dart';
 import 'package:flutter_application_1/features/reward/presentation/widget/reward_transaction_tile.dart';
@@ -30,7 +31,26 @@ class _WalletPageState extends State<WalletPage> {
       builder: (context, rewardProvider, child) {
         final state = rewardProvider.state;
         final walletBalance = state.walletBalance ?? 0;
-        final recentRewards = state.rewardHistory?.rewards ?? [];
+        final rewardTransactions = state.rewardHistory?.rewards ?? [];
+        final exchangeTransactions = state.exchangeHistory?.exchanges ?? [];
+
+        // Combine and sort transactions by date (descending)
+        final combinedHistory = [
+          ...rewardTransactions.map((tx) => _TransactionItem(
+                date: tx.createdAt,
+                amount: tx.rewardAmount,
+                label: tx.typeLabel,
+                isReward: true,
+              )),
+          ...exchangeTransactions.map((tx) => _TransactionItem(
+                date: tx.requestedAt,
+                amount: -tx.exchangeAmount,
+                label: '리워드 환적 (${tx.statusLabel})',
+                isReward: false,
+              )),
+        ]..sort((a, b) => b.date.compareTo(a.date));
+
+        final displayHistory = combinedHistory.take(3).toList();
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -76,26 +96,70 @@ class _WalletPageState extends State<WalletPage> {
                 ),
               ],
             ),
-            if (state.isLoading && recentRewards.isEmpty)
+            if (state.isLoading && displayHistory.isEmpty)
               const Center(child: Padding(
                 padding: EdgeInsets.all(32.0),
                 child: CircularProgressIndicator(),
               ))
-            else if (recentRewards.isEmpty)
+            else if (displayHistory.isEmpty)
               const Center(child: Padding(
                 padding: EdgeInsets.all(32.0),
                 child: Text('최근 내역이 없습니다.'),
               ))
             else
-              ...recentRewards.take(3).map((reward) => Column(
+              ...displayHistory.map((item) => Column(
                 children: [
-                  RewardTransactionTile(transaction: reward),
+                  _TransactionTile(item: item),
                   const Divider(height: 1),
                 ],
               )).toList(),
           ],
         );
       },
+    );
+  }
+}
+
+class _TransactionItem {
+  final DateTime date;
+  final int amount;
+  final String label;
+  final bool isReward;
+
+  _TransactionItem({
+    required this.date,
+    required this.amount,
+    required this.label,
+    required this.isReward,
+  });
+}
+
+class _TransactionTile extends StatelessWidget {
+  final _TransactionItem item;
+
+  const _TransactionTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final amountText = NumberFormat('#,###').format(item.amount.abs());
+    final isPositive = item.amount >= 0;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+      leading: CircleAvatar(
+        backgroundColor: isPositive ? AppColors.rewardSoft : AppColors.brandSoft,
+        foregroundColor: isPositive ? AppColors.reward : AppColors.brand,
+        child: Icon(isPositive ? Icons.south_west_rounded : Icons.north_east_rounded),
+      ),
+      title: Text(item.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text(DateFormat('MM.dd HH:mm').format(item.date)),
+      trailing: Text(
+        '${isPositive ? '+' : '-'}$amountText원',
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: isPositive ? AppColors.reward : AppColors.textPrimary,
+        ),
+      ),
     );
   }
 }

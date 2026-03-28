@@ -30,16 +30,22 @@ class CustomerUpdateRequest {
 class BusinessUpdateRequest {
   final String? name;
   final String? ownerName;
+  final String? bankCode;
+  final String? accountNo;
 
   BusinessUpdateRequest({
     this.name,
     this.ownerName,
+    this.bankCode,
+    this.accountNo,
   });
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = {};
     if (name != null) data['name'] = name;
     if (ownerName != null) data['ownerName'] = ownerName;
+    if (bankCode != null) data['bankCode'] = bankCode;
+    if (accountNo != null) data['accountNo'] = accountNo;
     return data;
   }
 }

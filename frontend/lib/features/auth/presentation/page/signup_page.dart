@@ -228,9 +228,6 @@ class _SignupPageState extends State<SignupPage> {
                             );
                           }
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('회원가입 성공!')),
-                            );
                             Navigator.pop(context);
                           }
                         } catch (e) {
