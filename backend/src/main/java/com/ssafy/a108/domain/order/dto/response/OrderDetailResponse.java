@@ -20,4 +20,5 @@ public class OrderDetailResponse {
     private LocalDateTime deliveredAt;
     private LocalDateTime createdAt;
     private List<OrderItemInfo> orderItems;
+    private LocalDateTime likeExpiredAt;
 }
