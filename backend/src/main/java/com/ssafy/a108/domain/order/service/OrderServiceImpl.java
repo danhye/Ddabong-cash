@@ -449,6 +449,8 @@ public class OrderServiceImpl implements OrderService {
                 .deliveredAt(order.getDeliveredAt())
                 .createdAt(order.getCreatedAt())
                 .orderItems(itemInfos)
+                .likeExpiredAt(order.getDeliveredAt() != null
+                        ? order.getDeliveredAt().plusDays(3) : null)
                 .build();
     }
 

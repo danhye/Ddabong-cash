@@ -22,4 +22,5 @@ public class SsafyApiProperties {
     private String authText;
     private String platformWallet;
     private Integer platformWalletId;
+    private String platformWalletPrivateKey;
 }

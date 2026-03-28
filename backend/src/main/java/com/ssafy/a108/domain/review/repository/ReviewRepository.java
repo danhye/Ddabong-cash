@@ -33,5 +33,8 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
 
     @EntityGraph(attributePaths = {"order", "order.customer"})
     Page<Review> findByOrder_Store_StoreId(Integer storeId, Pageable pageable);
+
+    Page<Review> findByOrder_Store_StoreIdAndReviewContentIsNotNullAndReviewContentNot(
+            Integer storeId, String reviewContent, Pageable pageable);
 }
 
