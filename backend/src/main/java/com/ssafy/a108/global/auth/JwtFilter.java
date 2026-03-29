@@ -72,7 +72,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
             // Check blacklist (logout)
             if (redisRepository.exists("blacklist:" + token)) {
-                if (isWhiteListed) {
+                if (isWhiteListed(requestUri)) {  // isWhiteListed → isWhiteListed(requestUri)
                     filterChain.doFilter(request, response);
                     return;
                 }
@@ -89,8 +89,7 @@ public class JwtFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (BusinessException e) {
-            if (isWhiteListed) {
-                // If whitelisted, ignore token error and proceed as anonymous
+            if (isWhiteListed(requestUri)) {  // isWhiteListed → isWhiteListed(requestUri)
                 log.debug("Ignoring invalid/expired token for whitelisted URI: {}", requestUri);
                 filterChain.doFilter(request, response);
                 return;
