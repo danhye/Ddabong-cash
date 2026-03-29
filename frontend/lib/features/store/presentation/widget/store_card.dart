@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/app/theme.dart';
+import 'package:flutter_application_1/core/config/env.dart';
 import 'package:flutter_application_1/shared/widgets/section_card.dart';
 
 class StoreCard extends StatelessWidget {
@@ -10,6 +11,7 @@ class StoreCard extends StatelessWidget {
     required this.eta,
     required this.fee,
     required this.rewardLabel,
+    this.imageUrl,
     this.onTap,
   });
 
@@ -18,6 +20,7 @@ class StoreCard extends StatelessWidget {
   final String eta;
   final String fee;
   final String rewardLabel;
+  final String? imageUrl;
   final VoidCallback? onTap;
 
   @override
@@ -37,7 +40,17 @@ class StoreCard extends StatelessWidget {
                   color: AppColors.brandSoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(Icons.restaurant_rounded, size: 32),
+                child: imageUrl != null && imageUrl!.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.network(
+                          '${Env.baseUrl}/$imageUrl',
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.restaurant_rounded, size: 32),
+                        ),
+                      )
+                    : const Icon(Icons.restaurant_rounded, size: 32),
               ),
               const SizedBox(width: 14),
               Expanded(

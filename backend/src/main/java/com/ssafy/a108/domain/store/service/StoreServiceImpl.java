@@ -119,15 +119,19 @@ public class StoreServiceImpl implements StoreService {
         List<Store> stores = storeRepository.findMyStores(businessId, StoreOperate.ACTIVE);
 
         List<StoreListResponse.StoreInfo> storeInfos = stores.stream()
-                .map(store -> StoreListResponse.StoreInfo.builder()
-                        .storeId(store.getStoreId())
-                        .storeName(store.getStoreName())
-                        .storeImage(store.getStoreImage())
-                        .storeDefaultAddress(store.getStoreDefaultAddress())
-                        .storeStatus(store.getStoreStatus().name())
-                        .storeCategory(store.getStoreCategory())
-                        .storeRewardAmount(store.getStoreRewardAmount())
-                        .build())
+                .map(store -> {
+                    String rewardDesc = "주문 1만원당 " + store.getStoreRewardAmount() + "원 적립";
+                    return StoreListResponse.StoreInfo.builder()
+                            .storeId(store.getStoreId())
+                            .storeName(store.getStoreName())
+                            .storeImage(store.getStoreImage())
+                            .storeDefaultAddress(store.getStoreDefaultAddress())
+                            .storeStatus(store.getStoreStatus().name())
+                            .storeCategory(store.getStoreCategory())
+                            .storeRewardAmount(store.getStoreRewardAmount())
+                            .rewardDescription(rewardDesc)
+                            .build();
+                })
                 .collect(Collectors.toList());
 
         return StoreListResponse.builder()
