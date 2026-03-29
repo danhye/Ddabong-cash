@@ -31,25 +31,25 @@ class OrderInfo {
 
   factory OrderInfo.fromJson(Map<String, dynamic> json) {
     print('DEBUG: OrderInfo JSON: $json');
-    String? imageUrl = json['storeImage'];
-    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+    String? imageUrl = json['storeImage'] ?? json['store_image'];
+    if (imageUrl != null && imageUrl.startsWith('/') && !imageUrl.startsWith('http')) {
       imageUrl = '${Env.baseUrl}$imageUrl';
     }
 
     return OrderInfo(
-      orderId: json['orderId'],
+      orderId: (json['orderId'] ?? json['order_id'] ?? 0) as int,
       storeId: int.tryParse((json['storeId'] ?? json['store_id'] ?? 0).toString()) ?? 0,
-      storeName: json['storeName'] ?? '',
+      storeName: json['storeName'] ?? json['store_name'] ?? '',
       storeImage: imageUrl,
-      orderAmount: json['orderAmount'],
-      orderStatus: json['orderStatus'],
-      reviewContractAgreed: json['reviewContractAgreed'] ?? false,
-      rewardPool: json['rewardPool'] ?? 0,
-      likeQuota: json['likeQuota'] ?? 0,
-      createdAt: DateTime.parse(json['createdAt']),
-      isReviewed: json['isReviewed'] ?? false,
-      deliveredAt: json['deliveredAt'] != null 
-          ? DateTime.parse(json['deliveredAt']) 
+      orderAmount: (json['orderAmount'] ?? json['order_amount'] ?? 0) as int,
+      orderStatus: (json['orderStatus'] ?? json['order_status'] ?? ''),
+      reviewContractAgreed: (json['reviewContractAgreed'] ?? json['review_contract_agreed'] ?? false) as bool,
+      rewardPool: (json['rewardPool'] ?? json['reward_pool'] ?? 0) as int,
+      likeQuota: (json['likeQuota'] ?? json['like_quota'] ?? 0) as int,
+      createdAt: DateTime.parse(json['createdAt'] ?? json['created_at']),
+      isReviewed: (json['isReviewed'] ?? json['is_reviewed'] ?? false) as bool,
+      deliveredAt: (json['deliveredAt'] ?? json['delivered_at']) != null 
+          ? DateTime.parse(json['deliveredAt'] ?? json['delivered_at']) 
           : null,
     );
   }
@@ -87,26 +87,26 @@ class OrderDetail {
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> json) {
-    String? imageUrl = json['storeImage'];
-    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+    String? imageUrl = json['storeImage'] ?? json['store_image'];
+    if (imageUrl != null && imageUrl.startsWith('/') && !imageUrl.startsWith('http')) {
       imageUrl = '${Env.baseUrl}$imageUrl';
     }
 
     return OrderDetail(
-      orderId: json['orderId'],
-      storeId: json['storeId'],
-      storeName: json['storeName'],
+      orderId: (json['orderId'] ?? json['order_id'] ?? 0) as int,
+      storeId: (json['storeId'] ?? json['store_id'] ?? 0) as int,
+      storeName: json['storeName'] ?? json['store_name'] ?? '',
       storeImage: imageUrl,
-      orderAmount: json['orderAmount'],
-      orderStatus: json['orderStatus'],
-      reviewContractAgreed: json['reviewContractAgreed'] ?? false,
-      rewardPool: json['rewardPool'] ?? 0,
-      likeQuota: json['likeQuota'] ?? 0,
-      deliveredAt: json['deliveredAt'] != null 
-          ? DateTime.parse(json['deliveredAt']) 
+      orderAmount: (json['orderAmount'] ?? json['order_amount'] ?? 0) as int,
+      orderStatus: (json['orderStatus'] ?? json['order_status'] ?? ''),
+      reviewContractAgreed: (json['reviewContractAgreed'] ?? json['review_contract_agreed'] ?? false) as bool,
+      rewardPool: (json['rewardPool'] ?? json['reward_pool'] ?? 0) as int,
+      likeQuota: (json['likeQuota'] ?? json['like_quota'] ?? 0) as int,
+      deliveredAt: (json['deliveredAt'] ?? json['delivered_at']) != null 
+          ? DateTime.parse(json['deliveredAt'] ?? json['delivered_at']) 
           : null,
-      createdAt: DateTime.parse(json['createdAt']),
-      isReviewed: json['isReviewed'] ?? false,
+      createdAt: DateTime.parse(json['createdAt'] ?? json['created_at']),
+      isReviewed: (json['isReviewed'] ?? json['is_reviewed'] ?? false) as bool,
       orderItems: (json['orderItems'] as List)
           .map((e) => OrderDetailItem.fromJson(e))
           .toList(),
@@ -130,8 +130,8 @@ class OrderDetailItem {
   });
 
   factory OrderDetailItem.fromJson(Map<String, dynamic> json) {
-    String? imageUrl = json['menuImage'];
-    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+    String? imageUrl = json['menuImage'] ?? json['menu_image'];
+    if (imageUrl != null && imageUrl.startsWith('/') && !imageUrl.startsWith('http')) {
       imageUrl = '${Env.baseUrl}$imageUrl';
     }
 
