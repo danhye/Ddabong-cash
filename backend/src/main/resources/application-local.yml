@@ -69,8 +69,8 @@ web3:
   rpc-url: ${WEB3_RPC_URL}
   private-key: ${WEB3_PRIVATE_KEY}
   chain-id: ${WEB3_CHAIN_ID}
-  gas-price: 100000000   # 0.1 Gwei
-  gas-limit: 90000
+  gas-price: 1000000000   # 1 Gwei
+  gas-limit: 50000       # 줄이기
   contract:
     review-ledger-address: ${WEB3_REVIEW_LEDGER_ADDRESS}
     review-ledger-function: ${WEB3_REVIEW_LEDGER_FUNCTION}
