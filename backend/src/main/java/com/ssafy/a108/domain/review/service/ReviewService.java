@@ -76,19 +76,16 @@ public class ReviewService {
             throw new BusinessException(ErrorCode.REVIEW_PERIOD_EXPIRED);
         }
 
-        // Always create a new Review since blank reviews are no longer pre-created
-        log.info("[ReviewService] Creating new review for orderId: {}", order.getOrderId());
+        // 2. 새로운 리뷰 생성 (빌더에서 모든 내용 채운 후 단 한 번만 저장)
+        log.info("[ReviewService] Creating new atomic review for orderId: {}", order.getOrderId());
         Review review = Review.builder()
                 .order(order)
+                .reviewContent(request.getReviewContent().trim())
+                .rating(request.getRating().shortValue())
+                .reviewStatus(ReviewStatus.ACTIVE)
                 .build();
+        
         review = reviewRepository.save(review);
-
-        if (review.getReviewContent() != null && !review.getReviewContent().isBlank()) {
-            throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS);
-        }
-
-        log.info("[ReviewService] Writing content to reviewId: {}", review.getReviewId());
-        review.writeContent(request.getReviewContent().trim(), request.getRating().shortValue());
 
         List<ReviewImage> savedImages = saveImagesIfPresent(review, request.getImages());
         log.info("[ReviewService] Saved {} images for reviewId: {}", savedImages.size(), review.getReviewId());
