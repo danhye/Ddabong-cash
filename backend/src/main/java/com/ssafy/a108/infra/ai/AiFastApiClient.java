@@ -6,16 +6,19 @@ import com.ssafy.a108.infra.ai.dto.AiAnalyzeRequest;
 import com.ssafy.a108.infra.ai.dto.AiAnalyzeResponse;
 import com.ssafy.a108.infra.ai.dto.AiReportRequest;
 import com.ssafy.a108.infra.ai.dto.AiReportResponse;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component
-@RequiredArgsConstructor
 public class AiFastApiClient {
 
     private final RestClient aiRestClient;
+
+    public AiFastApiClient(@Qualifier("aiRestClient") RestClient aiRestClient) {
+        this.aiRestClient = aiRestClient;
+    }
 
     public AiAnalyzeResponse analyze(Integer storeId, AiAnalyzeRequest request) {
         try {

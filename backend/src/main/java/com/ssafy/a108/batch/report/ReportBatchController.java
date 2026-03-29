@@ -31,4 +31,11 @@ public class ReportBatchController {
         ReportBatchRunResponse response = reportBatchService.runForStore(storeId);
         return ResponseEntity.ok(ApiResponse.success("가게 리포트 배치를 실행했습니다.", response));
     }
+
+    @Operation(summary = "특정 가게 클러스터 강제 재생성")
+    @PostMapping("/recluster/{storeId}")
+    public ResponseEntity<ApiResponse<ReportBatchRunResponse>> reclusterForStore(@PathVariable Integer storeId) {
+        ReportBatchRunResponse response = reportBatchService.reclusterForStore(storeId);
+        return ResponseEntity.ok(ApiResponse.success("클러스터 재생성을 실행했습니다.", response));
+    }
 }
