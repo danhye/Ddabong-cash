@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_application_1/core/network/dio_provider.dart';
 import '../model/review_model.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ReviewRepository {
   final Dio _dio = DioProvider.dio;
