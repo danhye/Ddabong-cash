@@ -27,9 +27,15 @@ class DioProvider {
 
       _dio!.interceptors.add(InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await SecureStorageService.getAccessToken();
-          if (token != null) {
-            options.headers['Authorization'] = 'Bearer $token';
+          // Skip Authorization header for login and signup endpoints
+          final path = options.path;
+          final isAuthEndpoint = path.endsWith('/login') || path.endsWith('/signup');
+
+          if (!isAuthEndpoint) {
+            final token = await SecureStorageService.getAccessToken();
+            if (token != null) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
           return handler.next(options);
         },

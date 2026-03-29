@@ -60,24 +60,6 @@ class ReviewCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // Hidden reward label as it's now used for rating below
-                  /*
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.rewardSoft,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      rewardLabel,
-                      style: const TextStyle(
-                        color: AppColors.reward,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  */
                 ],
               ),
               const SizedBox(height: 12),
@@ -105,7 +87,9 @@ class ReviewCard extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            images[index],
+                            images[index].startsWith('http')
+                                ? images[index]
+                                : 'https://j14a108.p.ssafy.io${images[index]}',
                             width: 100,
                             height: 100,
                             fit: BoxFit.cover,
@@ -139,7 +123,7 @@ class ReviewCard extends StatelessWidget {
               Row(
                 children: [
                   ReviewLikeButton(
-                    reviewId: reviewId, 
+                    reviewId: reviewId,
                     orderId: orderId,
                     isLiked: isLiked,
                     initialCount: initialLikeCount,
