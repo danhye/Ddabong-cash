@@ -28,7 +28,7 @@ public class ReviewAnalysisVector {
     @JoinColumn(name = "review_id")
     private Review review;
 
-    // 임베딩 저장은 추후 pgvector 연동 전까지 nullable로 둔다.
+    // pgvector 타입은 JPA 직접 저장 불가. 읽기 전용으로만 유지하고 저장은 추후 native query로 구현한다.
     @Column(name = "embedding", columnDefinition = "vector(1536)", insertable = false, updatable = false)
     private String embedding;
 
@@ -36,9 +36,12 @@ public class ReviewAnalysisVector {
     private Integer clusterId;
 
     @Builder
-    public ReviewAnalysisVector(Review review, String embedding, Integer clusterId) {
+    public ReviewAnalysisVector(Review review, Integer clusterId) {
         this.review = review;
-        this.embedding = embedding;
+        this.clusterId = clusterId;
+    }
+
+    public void updateClusterId(Integer clusterId) {
         this.clusterId = clusterId;
     }
 }
