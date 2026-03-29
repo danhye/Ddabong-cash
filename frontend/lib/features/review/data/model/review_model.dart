@@ -53,7 +53,15 @@ class ReviewListItem {
       rating: json['rating'] != null ? (json['rating'] as num).toInt() : null,
       likeCount: json['likeCount'] ?? 0,
       isLiked: json['isLiked'] ?? false,
-      images: (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      images: (json['images'] as List?)?.map((e) {
+            final url = e.toString();
+            if (url.startsWith('/uploads')) {
+              // Prefix with base URL for local development
+              return 'http://10.0.2.2:8080$url';
+            }
+            return url;
+          }).toList() ??
+          [],
       customerNickname: json['customerNickname'],
       reviewStatus: json['reviewStatus'] ?? 'ACTIVE',
       createdAt: parseDateTime(json['createdAt']),

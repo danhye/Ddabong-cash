@@ -366,7 +366,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         boolean alreadyWritten = reviewRepository
-                .existsByOrder_OrderId(orderId);
+                .existsByOrder_OrderIdAndReviewContentIsNotNull(orderId);
         if (alreadyWritten) {
             writable = false;
             reason = "ALREADY_WRITTEN";
