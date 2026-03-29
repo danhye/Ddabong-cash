@@ -44,6 +44,14 @@ class ReviewAnalysisService:
         "delivery": "배달",
     }
 
+    CATEGORY_SITUATION_TAGS = {
+        "taste": "#맛만족",
+        "portion": "#푸짐한한끼",
+        "hygiene": "#깔끔한식사",
+        "service": "#요청사항반영",
+        "delivery": "#배달만족",
+    }
+
     def __init__(self) -> None:
         self.sentiment_service = SentimentService()
         self.light_analysis_client = LightAnalysisClient()
@@ -66,6 +74,7 @@ class ReviewAnalysisService:
             force_recluster=request.forceRecluster,
             include_embeddings=request.includeEmbeddings,
             include_debug_preview=request.includeDebugPreview,
+            existing_analyzed_reviews=request.existingAnalyzedReviews,
         )
 
     # ------------------------------------------------------------------
@@ -107,8 +116,9 @@ class ReviewAnalysisService:
         force_recluster: bool,
         include_embeddings: bool,
         include_debug_preview: bool,
+        existing_analyzed_reviews: list[dict],
     ) -> BatchAnalyzeResponse:
-        # 1. LLM 배치 분석 (sentiment, category, keywords, themes)
+        # 1. LLM 배치 분석 (sentiment, category, keywords, themes) - 신규 리뷰만
         analysis_result = self.light_analysis_service.analyze_batch(review_hints)
         analyzed = analysis_result["reviews"]
 
@@ -128,13 +138,21 @@ class ReviewAnalysisService:
         analyzed_with_clusters = self._apply_cluster_ids(
             analyzed, clustering_result["vector_data"]
         )
-        balance_metrics, _, _ = self._collect_owner_metrics(analyzed_with_clusters)
 
-        # 3. 클러스터별 패턴 집계
+        # 기존 분석 리뷰를 내부 형식으로 변환해 신규 리뷰와 합산한다.
+        # 증분 분석 시 reportContext가 전체 리뷰 데이터를 반영하도록 한다.
+        existing_converted = self._convert_existing_reviews(existing_analyzed_reviews)
+        all_analyzed = existing_converted + analyzed_with_clusters
+        existing_memberships = self._build_existing_memberships(existing_analyzed_reviews)
+        all_memberships = existing_memberships + clustering_result["cluster_memberships"]
+
+        balance_metrics, _, _ = self._collect_owner_metrics(all_analyzed)
+
+        # 3. 클러스터별 패턴 집계 (전체 리뷰 기준)
         report_context = self.clustering_report_service.build_report_context(
-            analyzed_reviews=analyzed_with_clusters,
+            analyzed_reviews=all_analyzed,
             cluster_data=clustering_result["cluster_data"],
-            cluster_memberships=clustering_result["cluster_memberships"],
+            cluster_memberships=all_memberships,
         )
 
         # 4. 전체 클러스터 LLM 레이블링
@@ -158,6 +176,7 @@ class ReviewAnalysisService:
                 cluster_data=clustering_result["cluster_data"],
                 include_debug_preview=include_debug_preview,
             ),
+            reviewDetails=self._build_review_details(analyzed_with_clusters),
         )
 
     # ------------------------------------------------------------------
@@ -578,11 +597,49 @@ class ReviewAnalysisService:
     def _build_situation_tags(self, analyzed: list[dict]) -> list[str]:
         """긍정 리뷰의 LLM 생성 테마 태그를 빈도순으로 반환. 하드코딩 우선순위 없음."""
         theme_counter: Counter = Counter()
+        keyword_counter: Counter = Counter()
+        category_counter: Counter = Counter()
         for result in analyzed:
             if result["sentiment_score"] <= 0:
                 continue
             theme_counter.update(result["theme_tags"])
-        return [tag for tag, _ in theme_counter.most_common(3)]
+            keyword_counter.update(result["positive_keywords"])
+            for category, stats in result["categories"].items():
+                if int(stats.get("positive_count", 0)) > 0:
+                    category_counter[category] += 1
+
+        theme_tags = [tag for tag, _ in theme_counter.most_common(3)]
+        if theme_tags:
+            return theme_tags
+
+        keyword_tags = self._keywords_to_situation_tags(keyword_counter)
+        if keyword_tags:
+            return keyword_tags
+
+        return [
+            self.CATEGORY_SITUATION_TAGS[category]
+            for category, _ in category_counter.most_common(3)
+            if category in self.CATEGORY_SITUATION_TAGS
+        ]
+
+    def _keywords_to_situation_tags(self, keyword_counter: Counter) -> list[str]:
+        tags: list[str] = []
+        seen: set[str] = set()
+        for keyword, _ in keyword_counter.most_common(10):
+            normalized = self._normalize_situation_tag(keyword)
+            if not normalized or normalized in seen:
+                continue
+            seen.add(normalized)
+            tags.append(normalized)
+            if len(tags) >= 3:
+                break
+        return tags
+
+    def _normalize_situation_tag(self, value: str) -> str:
+        cleaned = (value or "").strip().lstrip("#").replace(" ", "")
+        if not cleaned:
+            return ""
+        return f"#{cleaned}"
 
     def _build_top_positive_tags(
         self, keyword_ranking: list[KeywordRankingItem]
@@ -590,6 +647,58 @@ class ReviewAnalysisService:
         return [
             PositiveTagItem(name=item.tag, freq=item.frequency)
             for item in keyword_ranking[:5]
+        ]
+
+    # ------------------------------------------------------------------
+    # 증분 분석 보조 메서드
+    # ------------------------------------------------------------------
+
+    def _convert_existing_reviews(self, existing: list[dict]) -> list[dict]:
+        """백엔드에서 전달된 기존 분석 리뷰(camelCase)를 내부 snake_case 형식으로 변환한다."""
+        result = []
+        for r in existing:
+            cluster_id = int(r.get("clusterId", -1))
+            result.append({
+                "review_id": r["reviewId"],
+                "content": r.get("content", ""),
+                "sentiment_score": float(r.get("sentimentScore", 0.0)),
+                "categories": {
+                    c: {"positive_count": 0, "negative_count": 0, "score": 0.0, "mentioned": False}
+                    for c in self.CATEGORY_LABELS
+                },
+                "positive_keywords": {kw: 1 for kw in r.get("positiveKeywords", [])},
+                "theme_tags": {tag: 1 for tag in r.get("themeTags", [])},
+                "cluster_id": cluster_id,
+                "cluster_ids": [cluster_id] if cluster_id >= 0 else [],
+            })
+        return result
+
+    def _build_existing_memberships(self, existing: list[dict]) -> list[dict]:
+        """기존 분석 리뷰의 클러스터 멤버십을 생성한다."""
+        return [
+            {
+                "reviewId": r["reviewId"],
+                "clusterId": int(r["clusterId"]),
+                "keywords": list(r.get("positiveKeywords", [])),
+                "themes": list(r.get("themeTags", [])),
+                "sentimentScore": float(r.get("sentimentScore", 0.0)),
+                "isPrimary": True,
+            }
+            for r in existing
+            if int(r.get("clusterId", -1)) >= 0
+        ]
+
+    def _build_review_details(self, analyzed_with_clusters: list[dict]) -> list[dict]:
+        """신규 분석 리뷰의 LLM 결과를 백엔드 저장용 형식으로 변환한다."""
+        return [
+            {
+                "reviewId": r["review_id"],
+                "sentimentScore": r.get("sentiment_score", 0.0),
+                "positiveKeywords": list(r.get("positive_keywords", {}).keys()),
+                "themeTags": list(r.get("theme_tags", {}).keys()),
+                "clusterId": r.get("cluster_id", -1),
+            }
+            for r in analyzed_with_clusters
         ]
 
     # ------------------------------------------------------------------

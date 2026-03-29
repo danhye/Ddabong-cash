@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ReviewPayload(BaseModel):
@@ -22,6 +22,12 @@ class BatchAnalyzeRequest(BaseModel):
     includeDebugPreview: bool = False
     reviews: list[ReviewPayload] = Field(default_factory=list)
     clusters: list[ClusterPayload] = Field(default_factory=list)
+    existingAnalyzedReviews: list[dict] = Field(default_factory=list)
+
+    @field_validator("existingAnalyzedReviews", mode="before")
+    @classmethod
+    def coerce_none_to_list(cls, v: object) -> list:
+        return [] if v is None else v
 
 
 class VectorDataItem(BaseModel):
@@ -135,6 +141,7 @@ class BatchAnalyzeResponse(BaseModel):
     consumerResult: ConsumerResult | None = None
     clusteringMeta: ClusteringMeta
     debug: DebugPreview | None = None
+    reviewDetails: list[dict] = Field(default_factory=list)
 
 
 class ReportGenerateRequest(BaseModel):
