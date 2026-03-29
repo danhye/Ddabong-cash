@@ -32,6 +32,9 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - TZ=Asia/Seoul
+    volumes:
+      - ../backend/images:/app/images      # 이미지 파일 유지
+      - ../backend/uploads:/app/uploads 
     depends_on:
       db:
         condition: service_healthy
