@@ -421,13 +421,13 @@ public class OrderServiceImpl implements OrderService {
                 List<Object[]> usedCountList = reviewLikeRepository.countByOrderIds(orderIds);
                 java.util.Map<Integer, Long> usedCountMap = usedCountList.stream()
                                 .collect(Collectors.toMap(
-                                                arr -> (Integer) arr[0],
-                                                arr -> (Long) arr[1]));
+                                                arr -> ((Number) arr[0]).intValue(),
+                                                arr -> ((Number) arr[1]).longValue()));
 
                 List<OrderListResponse.OrderSummaryInfo> orders = orderPage
                                 .getContent().stream()
                                 .map(order -> {
-                                        int usedCount = usedCountMap.getOrDefault(order.getOrderId(), 0L).intValue();
+                                        int usedCount = ((Number) usedCountMap.getOrDefault(order.getOrderId(), 0L)).intValue();
                                         int remainingQuota = Math.max(0, order.getLikeQuota() - usedCount);
 
                                         return OrderListResponse.OrderSummaryInfo.builder()
