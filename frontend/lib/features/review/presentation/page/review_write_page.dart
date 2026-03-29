@@ -78,12 +78,10 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
 
                     // 이미지 업로드 로직
                     List<String> uploadedUrls = [];
-                    if (_selectedImages.isNotEmpty) {
-                      for (var xFile in _selectedImages) {
-                        final url = await reviewProvider.uploadFile(xFile.path);
-                        if (url != null) {
-                          uploadedUrls.add(url);
-                        }
+                    for (var xFile in _selectedImages) {
+                      final url = await reviewProvider.uploadFile(xFile); // xFile.path 대신 xFile 전달
+                      if (url != null) {
+                        uploadedUrls.add(url);
                       }
                     }
 
