@@ -6,7 +6,8 @@ import com.ssafy.a108.domain.store.dto.response.StoreListResponse;
 
 public interface StoreService {
 
-    StoreListResponse getStores(int page, int size, String keyword);
+    // 페이지네이션 제거: page, size 파라미터 삭제
+    StoreListResponse getStores(String keyword);
 
     StoreDetailResponse getStoreDetail(Integer storeId);
 
