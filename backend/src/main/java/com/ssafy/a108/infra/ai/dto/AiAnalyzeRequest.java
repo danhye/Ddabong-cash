@@ -6,7 +6,9 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Builder
@@ -19,6 +21,8 @@ public class AiAnalyzeRequest {
     private boolean includeDebugPreview;
     private List<ReviewPayload> reviews;
     private List<ClusterPayload> clusters;
+    @Builder.Default
+    private List<Map<String, Object>> existingAnalyzedReviews = new ArrayList<>();
 
     @Getter
     @Builder

@@ -19,6 +19,7 @@ public class AiAnalyzeResponse {
     private Map<String, Object> consumerResult;
     private Map<String, Object> clusteringMeta;
     private Map<String, Object> debug;
+    private List<Map<String, Object>> reviewDetails;
 
     @Getter
     @Setter
