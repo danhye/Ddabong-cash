@@ -20,12 +20,11 @@ public class StoreController {
     private final StoreService storeService;
     private final ReviewService reviewService;
 
+    // 가게 목록 조회 (전체 조회로 변경)
     @GetMapping
     public ResponseEntity<ApiResponse<StoreListResponse>> getStores(
-            @RequestParam(required = false) String keyword,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.success("가게 목록 조회에 성공했습니다.", storeService.getStores(page, size, keyword)));
+            @RequestParam(required = false) String keyword) {
+        return ResponseEntity.ok(ApiResponse.success("가게 목록 조회에 성공했습니다.", storeService.getStores(keyword)));
     }
 
     @GetMapping("/{storeId}")
@@ -47,12 +46,11 @@ public class StoreController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        // 로그인 여부에 따라 customerId 설정
         Integer customerId = null;
         try {
             customerId = SecurityUtils.getCurrentUserId();
         } catch (Exception e) {
-            // 비로그인 → customerId = null
+            // 비로그인
         }
 
         return ResponseEntity.ok(

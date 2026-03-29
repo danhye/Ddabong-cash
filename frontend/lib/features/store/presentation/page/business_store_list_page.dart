@@ -200,7 +200,11 @@ class _BusinessStoreListPageState extends State<BusinessStoreListPage> {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                   child: store.storeImage != null && store.storeImage!.isNotEmpty
                       ? Image.network(
-                          store.storeImage!,
+                          store.storeImage!.startsWith('https://')
+                            ? store.storeImage!
+                            : store.storeImage!.startsWith('http://')
+                              ? store.storeImage!.replaceFirst('http://', 'https://')
+                              : 'https://j14a108.p.ssafy.io${store.storeImage!}',
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),

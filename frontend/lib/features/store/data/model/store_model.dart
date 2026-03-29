@@ -6,6 +6,7 @@ class StoreInfo {
   final String storeStatus;
   final String storeCategory;
   final int storeRewardAmount;
+  final String? rewardDescription;
 
   StoreInfo({
     required this.storeId,
@@ -15,6 +16,7 @@ class StoreInfo {
     required this.storeStatus,
     required this.storeCategory,
     required this.storeRewardAmount,
+    this.rewardDescription,
   });
 
   factory StoreInfo.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,7 @@ class StoreInfo {
       storeStatus: json['storeStatus'],
       storeCategory: json['storeCategory'],
       storeRewardAmount: json['storeRewardAmount'],
+      rewardDescription: json['rewardDescription'],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_application_1/core/network/dio_provider.dart';
 import '../model/review_model.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ReviewRepository {
   final Dio _dio = DioProvider.dio;
@@ -45,16 +46,15 @@ class ReviewRepository {
     }
   }
 
-  Future<String?> uploadFile(String filePath) async {
+  Future<String?> uploadFile(XFile xFile) async {
     try {
-      String fileName = filePath.split('/').last;
+      final bytes = await xFile.readAsBytes();
+      final fileName = xFile.name;
       FormData formData = FormData.fromMap({
-        "file": await MultipartFile.fromFile(filePath, filename: fileName),
+        "file": MultipartFile.fromBytes(bytes, filename: fileName),
       });
-
       final response = await _dio.post('/api/files/upload', data: formData);
       final json = response.data is String ? jsonDecode(response.data) : response.data;
-
       if (response.statusCode == 200 && json['code'] == 'SUCCESS') {
         return json['data']['fileUrl'];
       }

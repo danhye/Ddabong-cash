@@ -81,14 +81,14 @@ class _ReviewListPageState extends State<ReviewListPage> {
                               content: review.reviewContent,
                               rewardLabel: '⭐ ${(review.rating ?? 0.0).toStringAsFixed(1)}',
                               orderedMenu: ReviewMenuInfo(
-                                orderId: review.orderId,
+                                orderItems: review.orderItems,
                                 fullList: true,
                               ),
                               images: review.images,
                               reviewId: review.reviewId,
                               orderId: state.orderId, // use user's orderId for like API
                               isLiked: review.isLiked,
-                              initialLikeCount: state.remainLikeQuota ?? 0, // Show quota, not counts
+                              initialLikeCount: review.likeCount,
                               onTap: null,
                             );
                           },

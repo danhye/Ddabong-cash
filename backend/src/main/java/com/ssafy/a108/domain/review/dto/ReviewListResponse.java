@@ -35,5 +35,15 @@ public class ReviewListResponse {
         private String customerNickname;
         private String reviewStatus;
         private LocalDateTime createdAt;
+        private List<OrderItemInfo> orderItems;
+    }
+
+    @Getter
+    @Builder
+    public static class OrderItemInfo { // 추가
+        private Integer menuId;
+        private String menuName;
+        private Integer price;
+        private Integer quantity;
     }
 }

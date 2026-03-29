@@ -8,6 +8,8 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import java.util.ArrayList;
+import java.util.List;
 
 import java.time.LocalDateTime;
 
@@ -51,7 +53,7 @@ public class Order extends BaseEntity {
 
     @Builder
     public Order(Store store, Customer customer, Integer orderAmount,
-                 Boolean reviewContractAgreed, Integer rewardPool, Short likeQuota) {
+            Boolean reviewContractAgreed, Integer rewardPool, Short likeQuota) {
         this.store = store;
         this.customer = customer;
         this.orderAmount = orderAmount;
@@ -83,5 +85,6 @@ public class Order extends BaseEntity {
         this.likeQuota = likeQuota;
     }
 
-    // 좋아요 차감
+    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
+    private List<OrderItem> orderItems = new ArrayList<>();
 }

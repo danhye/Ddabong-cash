@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/repository/review_repository.dart';
 import 'review_state.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ReviewProvider extends ChangeNotifier {
   final ReviewRepository _repository = ReviewRepository();
@@ -59,8 +60,8 @@ class ReviewProvider extends ChangeNotifier {
     return success;
   }
 
-  Future<String?> uploadFile(String filePath) async {
-    return await _repository.uploadFile(filePath);
+  Future<String?> uploadFile(XFile xFile) async {
+    return await _repository.uploadFile(xFile);
   }
 
   Future<Map<String, dynamic>> likeReview(int reviewId, int orderId) async {

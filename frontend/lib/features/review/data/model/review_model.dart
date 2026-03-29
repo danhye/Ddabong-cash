@@ -1,3 +1,26 @@
+class OrderItemInfo {
+  final int menuId;
+  final String menuName;
+  final int price;
+  final int quantity;
+
+  OrderItemInfo({
+    required this.menuId,
+    required this.menuName,
+    required this.price,
+    required this.quantity,
+  });
+
+  factory OrderItemInfo.fromJson(Map<String, dynamic> json) {
+    return OrderItemInfo(
+      menuId: json['menuId'] ?? 0,
+      menuName: json['menuName'] ?? '',
+      price: json['price'] ?? 0,
+      quantity: json['quantity'] ?? 0,
+    );
+  }
+}
+
 class ReviewListItem {
   final int reviewId;
   final int? orderId;
@@ -11,6 +34,7 @@ class ReviewListItem {
   final String? customerNickname;
   final String reviewStatus;
   final DateTime createdAt;
+  final List<OrderItemInfo> orderItems;  // 추가
 
   ReviewListItem({
     required this.reviewId,
@@ -25,6 +49,7 @@ class ReviewListItem {
     this.customerNickname,
     required this.reviewStatus,
     required this.createdAt,
+    this.orderItems = const [],  // 추가
   });
 
   factory ReviewListItem.fromJson(Map<String, dynamic> json) {
@@ -53,10 +78,21 @@ class ReviewListItem {
       rating: json['rating'] != null ? (json['rating'] as num).toInt() : null,
       likeCount: json['likeCount'] ?? 0,
       isLiked: json['isLiked'] ?? false,
-      images: (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [],
+      images: (json['images'] as List?)?.map((e) {
+            final url = e.toString();
+            if (url.startsWith('/uploads')) {
+              return 'http://10.0.2.2:8080$url';
+            }
+            return url;
+          }).toList() ??
+          [],
       customerNickname: json['customerNickname'],
       reviewStatus: json['reviewStatus'] ?? 'ACTIVE',
       createdAt: parseDateTime(json['createdAt']),
+      orderItems: (json['orderItems'] as List?)  // 추가
+              ?.map((e) => OrderItemInfo.fromJson(e))
+              .toList() ??
+          [],
     );
   }
 }

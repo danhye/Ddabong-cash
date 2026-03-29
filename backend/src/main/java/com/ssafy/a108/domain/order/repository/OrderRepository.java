@@ -80,4 +80,8 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
         Integer sumActiveLikeQuotaByCustomerId(
                         @Param("customerId") Integer customerId,
                         @Param("minDeliveredAt") LocalDateTime minDeliveredAt);
+
+        Page<Order> findByCustomer_CustomerIdAndReviewContractAgreedIsTrue(Integer customerId, Pageable pageable);
+
+        Page<Order> findByStore_StoreIdAndReviewContractAgreedIsTrue(Integer storeId, Pageable pageable);
 }

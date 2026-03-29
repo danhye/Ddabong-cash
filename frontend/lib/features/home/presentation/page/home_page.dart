@@ -233,6 +233,7 @@ class _HomePageState extends State<HomePage> {
                       eta: '25~35분', // placeholder
                       fee: '배달비 2,000원', // placeholder
                       rewardLabel: '주문 1만원당 ${store.storeRewardAmount}원',
+                      imageUrl: store.storeImage,
                       onTap: () => Navigator.pushNamed(
                         context,
                         AppRoutes.storeDetail,

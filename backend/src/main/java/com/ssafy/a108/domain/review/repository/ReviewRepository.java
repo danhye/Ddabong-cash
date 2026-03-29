@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 public interface ReviewRepository extends JpaRepository<Review, Integer> {
 
     boolean existsByOrder_OrderId(Integer orderId);
+    boolean existsByOrder_OrderIdAndReviewContentIsNotNull(Integer orderId);
     Optional<Review> findByOrder_OrderId(Integer orderId);
     List<Review> findByOrder_OrderIdIn(List<Integer> orderIds);
 

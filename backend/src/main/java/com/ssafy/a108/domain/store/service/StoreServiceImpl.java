@@ -9,10 +9,6 @@ import com.ssafy.a108.domain.store.repository.StoreRepository;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,21 +23,17 @@ public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final MenuRepository menuRepository;
 
-    // 가게 목록 조회
+    // 가게 목록 조회 (전체 조회로 변경)
     @Override
-    public StoreListResponse getStores(int page, int size, String keyword) {
-        Pageable pageable = PageRequest.of(
-                page, size, Sort.by(Sort.Direction.DESC, "storeId"));
-
-        Page<Store> storePage;
+    public StoreListResponse getStores(String keyword) {
+        List<Store> stores;
         if (keyword != null && !keyword.trim().isEmpty()) {
-            storePage = storeRepository.searchStores(StoreOperate.ACTIVE, keyword, pageable);
+            stores = storeRepository.searchStoresAll(StoreOperate.ACTIVE, keyword);
         } else {
-            storePage = storeRepository.findByStoreOperate(StoreOperate.ACTIVE, pageable);
+            stores = storeRepository.findByStoreOperateOrderByStoreIdDesc(StoreOperate.ACTIVE);
         }
 
-        List<StoreListResponse.StoreInfo> storeInfos = storePage.getContent()
-                .stream()
+        List<StoreListResponse.StoreInfo> storeInfos = stores.stream()
                 .map(store -> StoreListResponse.StoreInfo.builder()
                         .storeId(store.getStoreId())
                         .storeName(store.getStoreName())
@@ -55,19 +47,16 @@ public class StoreServiceImpl implements StoreService {
 
         return StoreListResponse.builder()
                 .stores(storeInfos)
-                .totalCount(storePage.getTotalElements())
-                .page(page)
-                .size(size)
+                .totalCount((long) storeInfos.size())
                 .build();
     }
 
     // 가게 상세 조회
+    @Override
     public StoreDetailResponse getStoreDetail(Integer storeId) {
-
         Store store = storeRepository.findById(storeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
 
-        // 폐업 가게 404 처리
         if (!StoreOperate.ACTIVE.equals(store.getStoreOperate())) {
             throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
@@ -84,7 +73,7 @@ public class StoreServiceImpl implements StoreService {
                         + store.getStoreTel3())
                 .storeDefaultAddress(store.getStoreDefaultAddress())
                 .storeDetailAddress(store.getStoreDetailAddress())
-                .storeStatus(store.getStoreStatus().name()) // ← OPEN/CLOSED
+                .storeStatus(store.getStoreStatus().name())
                 .storeCategory(store.getStoreCategory())
                 .storeRewardAmount(store.getStoreRewardAmount())
                 .rewardDescription(rewardDesc)
@@ -92,17 +81,15 @@ public class StoreServiceImpl implements StoreService {
     }
 
     // 가게 메뉴 목록 조회
+    @Override
     public MenuListResponse getStoreMenus(Integer storeId) {
-
         Store store = storeRepository.findById(storeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
 
-        // 폐업 가게 404 처리
         if (!StoreOperate.ACTIVE.equals(store.getStoreOperate())) {
             throw new BusinessException(ErrorCode.STORE_NOT_FOUND);
         }
 
-        // SALE + SOLDOUT 메뉴만 조회 (STOP 제외)
         List<Menu> menus = menuRepository.findVisibleMenus(
                 storeId,
                 List.of(MenuStatus.SALE, MenuStatus.SOLDOUT)
@@ -114,7 +101,7 @@ public class StoreServiceImpl implements StoreService {
                         .menuName(menu.getMenuName())
                         .menuImage(menu.getMenuImage())
                         .price(menu.getPrice())
-                        .menuStatus(menu.getMenuStatus().name()) // ← SALE/SOLDOUT
+                        .menuStatus(menu.getMenuStatus().name())
                         .build())
                 .collect(Collectors.toList());
 
@@ -132,15 +119,19 @@ public class StoreServiceImpl implements StoreService {
         List<Store> stores = storeRepository.findMyStores(businessId, StoreOperate.ACTIVE);
 
         List<StoreListResponse.StoreInfo> storeInfos = stores.stream()
-                .map(store -> StoreListResponse.StoreInfo.builder()
-                        .storeId(store.getStoreId())
-                        .storeName(store.getStoreName())
-                        .storeImage(store.getStoreImage())
-                        .storeDefaultAddress(store.getStoreDefaultAddress())
-                        .storeStatus(store.getStoreStatus().name())
-                        .storeCategory(store.getStoreCategory())
-                        .storeRewardAmount(store.getStoreRewardAmount())
-                        .build())
+                .map(store -> {
+                    String rewardDesc = "주문 1만원당 " + store.getStoreRewardAmount() + "원 적립";
+                    return StoreListResponse.StoreInfo.builder()
+                            .storeId(store.getStoreId())
+                            .storeName(store.getStoreName())
+                            .storeImage(store.getStoreImage())
+                            .storeDefaultAddress(store.getStoreDefaultAddress())
+                            .storeStatus(store.getStoreStatus().name())
+                            .storeCategory(store.getStoreCategory())
+                            .storeRewardAmount(store.getStoreRewardAmount())
+                            .rewardDescription(rewardDesc)
+                            .build();
+                })
                 .collect(Collectors.toList());
 
         return StoreListResponse.builder()

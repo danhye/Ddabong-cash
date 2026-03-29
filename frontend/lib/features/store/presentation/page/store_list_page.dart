@@ -79,7 +79,9 @@ class StoreListPage extends StatelessWidget {
                         rating: '4.9',
                         eta: '25~35분',
                         fee: '배달비 2,000원',
-                        rewardLabel: '주문 1만원당 ${store.storeRewardAmount}원',
+                        rewardLabel: store.rewardDescription ??
+                            '주문 1만원당 ${store.storeRewardAmount}원',
+                        imageUrl: store.storeImage,
                         onTap: () => Navigator.pushNamed(
                           context,
                           AppRoutes.storeDetail,
