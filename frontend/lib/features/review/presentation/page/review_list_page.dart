@@ -81,7 +81,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
                               content: review.reviewContent,
                               rewardLabel: '⭐ ${(review.rating ?? 0.0).toStringAsFixed(1)}',
                               orderedMenu: ReviewMenuInfo(
-                                orderId: review.orderId,
+                                orderItems: review.orderItems,
                                 fullList: true,
                               ),
                               images: review.images,
