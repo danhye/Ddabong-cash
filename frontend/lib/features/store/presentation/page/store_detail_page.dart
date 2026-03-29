@@ -223,7 +223,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                                                         overflow: TextOverflow.ellipsis,
                                                       ),
                                                       const SizedBox(height: 8),
-                                                      ReviewMenuInfo(orderId: review.orderId, fullList: false),
+                                                      ReviewMenuInfo(orderItems: review.orderItems, fullList: false,),
                                                     ],
                                                   ),
                                                 ),
