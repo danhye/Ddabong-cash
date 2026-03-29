@@ -17,6 +17,7 @@ class BusinessShellPage extends StatefulWidget {
 
 class _BusinessShellPageState extends State<BusinessShellPage> {
   int currentIndex = 0;
+  int _refreshCount = 0;
 
   final pages = [
     const BusinessStoreListPage(),
@@ -52,9 +53,9 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
-            child: IndexedStack(
-              index: currentIndex,
-              children: pages,
+            child: KeyedSubtree(
+              key: ValueKey('${currentIndex}_$_refreshCount'),
+              child: pages[currentIndex],
             ),
           ),
         ),
@@ -77,7 +78,10 @@ class _BusinessShellPageState extends State<BusinessShellPage> {
           NavigationDestination(icon: Icon(Icons.person_outline), label: '내 정보'),
         ],
         onDestinationSelected: (value) {
-          setState(() => currentIndex = value);
+          setState(() {
+            currentIndex = value;
+            _refreshCount++;
+          });
         },
       ),
     );

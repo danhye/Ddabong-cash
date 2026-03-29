@@ -16,6 +16,7 @@ class MainShellPage extends StatefulWidget {
 
 class _MainShellPageState extends State<MainShellPage> {
   int currentIndex = 0;
+  int _refreshCount = 0;
 
   final pages = const [
     HomePage(),
@@ -60,9 +61,9 @@ class _MainShellPageState extends State<MainShellPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
-            child: IndexedStack(
-              index: currentIndex,
-              children: pages,
+            child: KeyedSubtree(
+              key: ValueKey('${currentIndex}_$_refreshCount'),
+              child: pages[currentIndex],
             ),
           ),
         ),
@@ -76,7 +77,10 @@ class _MainShellPageState extends State<MainShellPage> {
           NavigationDestination(icon: Icon(Icons.person_outline), label: '마이페이지'),
         ],
         onDestinationSelected: (value) {
-          setState(() => currentIndex = value);
+          setState(() {
+            currentIndex = value;
+            _refreshCount++;
+          });
         },
       ),
     );
