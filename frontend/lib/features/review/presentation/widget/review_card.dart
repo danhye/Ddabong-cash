@@ -87,9 +87,11 @@ class ReviewCard extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            images[index].startsWith('http')
+                            images[index].startsWith('https://')
                                 ? images[index]
-                                : 'https://j14a108.p.ssafy.io${images[index]}',
+                                : images[index].startsWith('http://')
+                                    ? images[index].replaceFirst('http://', 'https://')
+                                    : 'https://j14a108.p.ssafy.io${images[index]}',
                             width: 100,
                             height: 100,
                             fit: BoxFit.cover,
