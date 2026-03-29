@@ -40,15 +40,18 @@ public class Review {
     @Column(name = "rating", nullable = false)
     private Short rating;
 
+    @Builder.Default
     @Column(name = "is_analyzed", nullable = false)
-    private Boolean isAnalyzed;
+    private Boolean isAnalyzed = false;
 
+    @Builder.Default
     @Column(name = "review_status", length = 20)
     @Enumerated(EnumType.STRING)
-    private ReviewStatus reviewStatus;
+    private ReviewStatus reviewStatus = ReviewStatus.ACTIVE;
 
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     // 연관관계 편의 메소드
     public void addImage(ReviewImage image) {
