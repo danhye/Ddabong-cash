@@ -7,12 +7,14 @@ class OrderItemCard extends StatelessWidget {
     required this.option,
     required this.quantity,
     required this.price,
+    this.imageUrl,
   });
 
   final String name;
   final String option;
   final String quantity;
   final String price;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,17 @@ class OrderItemCard extends StatelessWidget {
               color: const Color(0xFFFFF1E8),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(Icons.fastfood_rounded),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: imageUrl != null
+                  ? Image.network(
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.fastfood_rounded, color: Colors.orange),
+                    )
+                  : const Icon(Icons.fastfood_rounded, color: Colors.orange),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

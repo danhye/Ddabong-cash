@@ -167,12 +167,14 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                'https://j14a108.p.ssafy.io/images/store${order.storeId}.jpg',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(Icons.storefront, color: Colors.black26),
-                              ),
+                              child: order.storeImage != null
+                                ? Image.network(
+                                    order.storeImage!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.storefront, color: Colors.black26),
+                                  )
+                                : const Icon(Icons.storefront, color: Colors.black26),
                             ),
                           ),
                             const SizedBox(width: 12),

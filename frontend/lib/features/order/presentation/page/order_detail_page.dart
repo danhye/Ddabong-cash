@@ -94,8 +94,40 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('주문 상태', style: TextStyle(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 10),
-                    Text('$statusLabel · ${_formatDate(order.deliveredAt ?? order.createdAt)}'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: order.storeImage != null
+                                ? Image.network(
+                                    order.storeImage!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(Icons.storefront, color: Colors.black26, size: 24),
+                                  )
+                                : const Icon(Icons.storefront, color: Colors.black26, size: 24),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(order.storeName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            const SizedBox(height: 4),
+                            Text('$statusLabel · ${_formatDate(order.deliveredAt ?? order.createdAt)}', style: const TextStyle(color: Colors.black54, fontSize: 13)),
+                          ],
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -141,6 +173,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           option: '기본',
                           quantity: '수량 ${item.quantity}개',
                           price: '${NumberFormat('#,###').format(item.price)}원',
+                          imageUrl: item.menuImage,
                         )),
                   ],
                 ),

@@ -51,6 +51,7 @@ public class OrderResponse {
     public static class OrderItemInfo {
         private Integer menuId;
         private String menuName;
+        private String menuImage;
         private Integer price;
         private Short quantity;
 
@@ -59,6 +60,7 @@ public class OrderResponse {
             return OrderItemInfo.builder()
                     .menuId(menu.getMenuId())
                     .menuName(menu.getMenuName())
+                    .menuImage(menu.getMenuImage())
                     .price(menu.getPrice())
                     .quantity(item.getQuantity())
                     .build();

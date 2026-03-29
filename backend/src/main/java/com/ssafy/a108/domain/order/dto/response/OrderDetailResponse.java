@@ -12,6 +12,7 @@ public class OrderDetailResponse {
     private Integer orderId;
     private Integer storeId;
     private String storeName;
+    private String storeImage;
     private Integer orderAmount;
     private String orderStatus;
     private Boolean reviewContractAgreed;
