@@ -129,6 +129,10 @@ public class ReviewService {
                         .sortOrder(image.getSortOrder().shortValue())
                         .build())
                 .toList();
+        
+        // Add to parent to prevent orphan removal deletion
+        review.getImages().addAll(reviewImages);
+        
         return reviewImageRepository.saveAll(reviewImages);
     }
 

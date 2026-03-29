@@ -27,6 +27,13 @@ class ReviewLikeButton extends StatefulWidget {
 
 class _ReviewLikeButtonState extends State<ReviewLikeButton> {
   late bool selected = widget.isLiked;
+  late int localCount;
+
+  @override
+  void initState() {
+    super.initState();
+    localCount = widget.initialCount;
+  }
 
   @override
   void didUpdateWidget(ReviewLikeButton oldWidget) {
@@ -34,13 +41,13 @@ class _ReviewLikeButtonState extends State<ReviewLikeButton> {
     if (oldWidget.isLiked != widget.isLiked) {
       selected = widget.isLiked;
     }
+    if (oldWidget.initialCount != widget.initialCount) {
+      localCount = widget.initialCount;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final reviewProvider = context.watch<ReviewProvider>();
-    final currentQuota = reviewProvider.state.remainLikeQuota ?? widget.initialCount;
-    
     // If orderId is null, it means the user came here without an active order to use for liking.
     final bool hasContext = widget.orderId != null && widget.reviewId != null;
 
@@ -106,6 +113,7 @@ class _ReviewLikeButtonState extends State<ReviewLikeButton> {
             if (result['success'] == true) {
               setState(() {
                 selected = true;
+                localCount += 1; // Increment the shown count
               });
               
               debugPrint('LikeButton: Refreshing providers...');
@@ -175,7 +183,7 @@ class _ReviewLikeButtonState extends State<ReviewLikeButton> {
             ),
             const SizedBox(width: 6),
             Text(
-              '$currentQuota',
+              '$localCount',
               style: TextStyle(
                 color: selected ? AppColors.danger : AppColors.textPrimary,
                 fontWeight: FontWeight.w700,

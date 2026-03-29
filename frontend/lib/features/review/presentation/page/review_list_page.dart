@@ -88,7 +88,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
                               reviewId: review.reviewId,
                               orderId: state.orderId, // use user's orderId for like API
                               isLiked: review.isLiked,
-                              initialLikeCount: state.remainLikeQuota ?? 0, // Show quota, not counts
+                              initialLikeCount: review.likeCount,
                               onTap: null,
                             );
                           },
