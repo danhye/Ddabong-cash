@@ -31,6 +31,14 @@ class ReportGenerationService:
         "delivery": "배달",
     }
 
+    CATEGORY_SITUATION_TAGS = {
+        "taste": "#맛만족",
+        "portion": "#푸짐한한끼",
+        "hygiene": "#깔끔한식사",
+        "service": "#요청사항반영",
+        "delivery": "#배달만족",
+    }
+
     def __init__(self) -> None:
         self.light_analysis_client = LightAnalysisClient()
 
@@ -131,7 +139,12 @@ class ReportGenerationService:
             KeywordRankingItem(tag=tag, frequency=freq)
             for tag, freq in self._merge_similar_keywords(keyword_counter)[:5]
         ]
-        situation_tags = self._build_situation_tags([tag for tag, _ in theme_counter.most_common(10)])
+        situation_tags = self._build_situation_tags_with_fallback(
+            theme_tags=[tag for tag, _ in theme_counter.most_common(10)],
+            keyword_tags=[tag for tag, _ in keyword_counter.most_common(10)],
+            pattern_labels=[pattern.clusterLabel for pattern in patterns],
+            balance_metrics=balance_metrics,
+        )
 
         return {
             "owner_summary": self._build_owner_summary(balance_metrics, patterns),
@@ -350,6 +363,62 @@ class ReportGenerationService:
             if len(result) >= 3:
                 break
         return result
+
+    def _build_situation_tags_with_fallback(
+        self,
+        theme_tags: list[str],
+        keyword_tags: list[str] | None = None,
+        pattern_labels: list[str] | None = None,
+        balance_metrics: list[BalanceMetric] | None = None,
+    ) -> list[str]:
+        result = self._build_situation_tags(theme_tags)
+        if result:
+            return result[:3]
+
+        result = self._keywords_to_situation_tags(keyword_tags or [])
+        if result:
+            return result[:3]
+
+        result = self._keywords_to_situation_tags(pattern_labels or [])
+        if result:
+            return result[:3]
+
+        if not balance_metrics:
+            return []
+
+        fallback_tags = [
+            self.CATEGORY_SITUATION_TAGS[metric.category]
+            for metric in sorted(
+                [metric for metric in balance_metrics if metric.mentionReviewCount > 0],
+                key=lambda metric: metric.mentionReviewCount,
+                reverse=True,
+            )
+            if metric.category in self.CATEGORY_SITUATION_TAGS
+        ]
+        return self._dedupe_tags(fallback_tags)[:3]
+
+    def _dedupe_tags(self, tags: list[str]) -> list[str]:
+        seen: set[str] = set()
+        result: list[str] = []
+        for tag in tags:
+            if not tag or tag in seen:
+                continue
+            seen.add(tag)
+            result.append(tag)
+        return result
+
+    def _keywords_to_situation_tags(self, values: list[str]) -> list[str]:
+        return self._dedupe_tags([
+            normalized
+            for normalized in (self._normalize_situation_tag(value) for value in values)
+            if normalized
+        ])
+
+    def _normalize_situation_tag(self, value: str) -> str:
+        cleaned = (value or "").strip().lstrip("#").replace(" ", "")
+        if not cleaned:
+            return ""
+        return f"#{cleaned}"
 
     def _build_theme_tags(self, balance_metrics: list[BalanceMetric]) -> list[str]:
         ordered_metrics = sorted(

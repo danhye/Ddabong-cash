@@ -38,8 +38,6 @@ class ClusteringService:
         existing_clusters: list,
         force_recluster: bool,
     ) -> dict:
-        del existing_clusters, force_recluster
-
         items = self._build_items(analyzed_reviews)
         if not items:
             return self._empty_result(analyzed_reviews)
@@ -50,17 +48,24 @@ class ClusteringService:
         for item, emb in zip(items, embeddings, strict=False):
             item.embedding = self._normalize_embedding(emb)
 
-        raw_labels = self._run_hdbscan(items)
-        self._remap_labels(items, raw_labels)
+        if not force_recluster and existing_clusters:
+            # Path A: 증분 - 기존 클러스터에 코사인 유사도 기반 배정
+            self._assign_to_existing_clusters(items, existing_clusters)
+            cluster_data = [self._serialize_cluster_from_payload(c) for c in existing_clusters]
+        else:
+            # Path B: 전체 재클러스터링 - HDBSCAN 새로 수행
+            raw_labels = self._run_hdbscan(items)
+            self._remap_labels(items, raw_labels)
+            clusters = self._build_clusters(items)
+            self._merge_similar_clusters(items, clusters)
+            cluster_data = [self._serialize_cluster(c) for c in clusters]
 
-        clusters = self._build_clusters(items)
-        self._merge_similar_clusters(items, clusters)
         vector_data, noise_ratio = self._build_vector_data(analyzed_reviews, items)
         memberships = self._build_memberships(items)
 
         return {
             "vector_data": vector_data,
-            "cluster_data": [self._serialize_cluster(c) for c in clusters],
+            "cluster_data": cluster_data,
             "noise_ratio": noise_ratio,
             "cluster_memberships": memberships,
         }
@@ -125,6 +130,50 @@ class ClusteringService:
                     break
                 if merged:
                     break
+
+    # ------------------------------------------------------------------
+    # 증분 클러스터 배정
+    # ------------------------------------------------------------------
+
+    def _assign_to_existing_clusters(
+        self,
+        items: list[ReviewEmbeddingItem],
+        existing_clusters: list,
+    ) -> None:
+        """Path A: 각 리뷰를 기존 클러스터 centroid에 코사인 유사도로 배정한다.
+
+        임베딩과 centroid 모두 L2 정규화 벡터이므로 내적 = 코사인 유사도.
+        최고 유사도가 cluster_assignment_threshold 미만이면 노이즈(-1)로 처리한다.
+        """
+        centroids = np.array(
+            [
+                self._normalize_vec(np.array(c.centroid, dtype=np.float32))
+                for c in existing_clusters
+            ],
+            dtype=np.float32,
+        )
+        cluster_ids = [c.clusterId for c in existing_clusters]
+
+        for item in items:
+            if item.embedding is None:
+                item.cluster_id = -1
+                continue
+            emb = np.array(item.embedding, dtype=np.float32)
+            similarities = centroids @ emb
+            best_idx = int(np.argmax(similarities))
+            if float(similarities[best_idx]) >= settings.cluster_assignment_threshold:
+                item.cluster_id = cluster_ids[best_idx]
+            else:
+                item.cluster_id = -1
+
+    def _serialize_cluster_from_payload(self, cluster_payload) -> dict:
+        """ClusterPayload 객체를 cluster_data 출력 포맷으로 변환한다."""
+        return {
+            "clusterId": cluster_payload.clusterId,
+            "clusterLabel": cluster_payload.clusterLabel,
+            "centroid": cluster_payload.centroid,
+            "reviewCount": cluster_payload.reviewCount,
+        }
 
     # ------------------------------------------------------------------
     # 임베딩 텍스트 구성
