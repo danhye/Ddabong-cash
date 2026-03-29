@@ -29,7 +29,8 @@ public class FileController {
         // Construct the accessible URL
         // In a real environment, this might be a CDN or S3 URL.
         // For local development, we'll serve it from our server.
-        String fileUrl = "/uploads/reviews/" + fileName;
+        // 변경
+String fileUrl = "https://j14a108.p.ssafy.io/uploads/reviews/" + fileName;
 
         Map<String, String> response = new HashMap<>();
         response.put("fileName", fileName);
