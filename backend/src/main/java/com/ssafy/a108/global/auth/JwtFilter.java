@@ -32,7 +32,7 @@ public class JwtFilter extends OncePerRequestFilter {
             "/api/businesses/auth/**",
             "/api/auth/reissue",
             "/api/ai/stores/*/report/customer",
-            "/api/admin.*" // 플랫폼 계좌 내역 확인용
+            "/api/admin/**" // 패턴 수정: 플랫폼 계좌 내역 확인용
     );
 
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
@@ -51,18 +51,18 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String requestUri = request.getRequestURI();
 
-        boolean isWhiteListed = isWhiteListed(requestUri);
+        // 화이트리스트 경로는 토큰 여부와 상관없이 무조건 통과
+        if (isWhiteListed(requestUri)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         // Authorization header check
         String token = extractToken(request);
         
         if (token == null) {
-            if (!isWhiteListed) {
-                sendErrorResponse(response, ErrorCode.UNAUTHORIZED);
-                return;
-            }
-            // Whitelisted + No Token = Proceed as anonymous
-            filterChain.doFilter(request, response);
+            // 토큰이 없는데 화이트리스트도 아니면 인증 실패
+            sendErrorResponse(response, ErrorCode.UNAUTHORIZED);
             return;
         }
 
