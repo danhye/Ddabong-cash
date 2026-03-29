@@ -1,3 +1,5 @@
+import 'package:flutter_application_1/core/config/env.dart';
+
 class OrderItemInfo {
   final int menuId;
   final String menuName;
@@ -81,7 +83,7 @@ class ReviewListItem {
       images: (json['images'] as List?)?.map((e) {
             final url = e.toString();
             if (url.startsWith('/uploads')) {
-              return 'http://10.0.2.2:8080$url';
+              return '${Env.baseUrl}$url';
             }
             return url;
           }).toList() ??

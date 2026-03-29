@@ -86,22 +86,18 @@ class ReviewCard extends StatelessWidget {
                         },
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            images[index].startsWith('https://')
-                                ? images[index]
-                                : images[index].startsWith('http://')
-                                    ? images[index].replaceFirst('http://', 'https://')
-                                    : 'https://j14a108.p.ssafy.io${images[index]}',
+                        child: Image.network(
+                          images[index],
+                          width: 100,
+                          height: 100,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
                             width: 100,
                             height: 100,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Container(
-                              width: 100,
-                              height: 100,
-                              color: Colors.grey[200],
-                              child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
-                            ),
+                            color: Colors.grey[200],
+                            child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
                           ),
+                        ),
                         ),
                       );
                     },

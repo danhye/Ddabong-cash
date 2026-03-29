@@ -160,9 +160,21 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                           children: [
                             Container(
                               width: 60, height: 60,
-                              decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
-                              child: const Icon(Icons.storefront, color: Colors.black26),
+                              decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border)
                             ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                'https://j14a108.p.ssafy.io/images/store${order.storeId}.jpg',
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(Icons.storefront, color: Colors.black26),
+                              ),
+                            ),
+                          ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

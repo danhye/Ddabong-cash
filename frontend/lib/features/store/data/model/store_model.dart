@@ -1,3 +1,5 @@
+import 'package:flutter_application_1/core/config/env.dart';
+
 class StoreInfo {
   final int storeId;
   final String storeName;
@@ -20,10 +22,15 @@ class StoreInfo {
   });
 
   factory StoreInfo.fromJson(Map<String, dynamic> json) {
+    String? imageUrl = json['storeImage'];
+    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+      imageUrl = '${Env.baseUrl}$imageUrl';
+    }
+
     return StoreInfo(
       storeId: json['storeId'],
       storeName: json['storeName'],
-      storeImage: json['storeImage'],
+      storeImage: imageUrl,
       storeDefaultAddress: json['storeDefaultAddress'],
       storeStatus: json['storeStatus'],
       storeCategory: json['storeCategory'],
@@ -59,10 +66,15 @@ class StoreDetail {
   });
 
   factory StoreDetail.fromJson(Map<String, dynamic> json) {
+    String? imageUrl = json['storeImage'];
+    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+      imageUrl = '${Env.baseUrl}$imageUrl';
+    }
+
     return StoreDetail(
       storeId: json['storeId'],
       storeName: json['storeName'],
-      storeImage: json['storeImage'],
+      storeImage: imageUrl,
       storeTel: json['storeTel'],
       storeDefaultAddress: json['storeDefaultAddress'],
       storeDetailAddress: json['storeDetailAddress'],
@@ -90,10 +102,15 @@ class MenuInfo {
   });
 
   factory MenuInfo.fromJson(Map<String, dynamic> json) {
+    String? imageUrl = json['menuImage'];
+    if (imageUrl != null && imageUrl.startsWith('/uploads')) {
+      imageUrl = '${Env.baseUrl}$imageUrl';
+    }
+
     return MenuInfo(
       menuId: json['menuId'],
       menuName: json['menuName'],
-      menuImage: json['menuImage'],
+      menuImage: imageUrl,
       price: json['price'],
       menuStatus: json['menuStatus'],
     );
