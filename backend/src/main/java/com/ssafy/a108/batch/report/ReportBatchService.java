@@ -54,14 +54,6 @@ public class ReportBatchService {
         Store store = storeRepository.findById(storeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
 
-        if (!shouldGenerateReport(store)) {
-            return ReportBatchRunResponse.builder()
-                    .checkedStoreCount(1)
-                    .executedStoreCount(0)
-                    .failedStoreCount(0)
-                    .build();
-        }
-
         reportService.generateReport(store, buildRequest(store));
         log.info("AI report batch completed. storeId={}", store.getStoreId());
 
@@ -70,6 +62,19 @@ public class ReportBatchService {
                 .executedStoreCount(1)
                 .failedStoreCount(0)
                 .build();
+    }
+
+    public ReportBatchRunResponse reclusterForStore(Integer storeId) {
+        try {
+            reportService.reclusterStore(storeId);
+            log.info("Recluster completed. storeId={}", storeId);
+            return ReportBatchRunResponse.builder()
+                    .checkedStoreCount(1).executedStoreCount(1).failedStoreCount(0).build();
+        } catch (Exception e) {
+            log.error("Recluster failed. storeId={}", storeId, e);
+            return ReportBatchRunResponse.builder()
+                    .checkedStoreCount(1).executedStoreCount(0).failedStoreCount(1).build();
+        }
     }
 
     private boolean shouldGenerateReport(Store store) {

@@ -79,4 +79,14 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
             where s.storeId = :storeId
             """)
     long countAllByStoreId(Integer storeId);
+
+    @Query("""
+            select r
+            from Review r
+            join fetch r.order o
+            join fetch o.store s
+            where s.storeId = :storeId
+            order by r.reviewId asc
+            """)
+    List<Review> findAllByStoreId(@Param("storeId") Integer storeId);
 }
