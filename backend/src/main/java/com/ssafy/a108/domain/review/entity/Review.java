@@ -2,6 +2,7 @@ package com.ssafy.a108.domain.review.entity;
 
 import com.ssafy.a108.domain.order.entity.Order;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,6 +14,8 @@ import java.util.List;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@Builder
 @Entity
 @Table(name = "reviews")
 public class Review {
@@ -26,6 +29,7 @@ public class Review {
     @JoinColumn(name = "order_id", nullable = false, unique = true)
     private Order order;
 
+    @Builder.Default
     @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
     private List<ReviewImage> images = new ArrayList<>();
@@ -46,14 +50,9 @@ public class Review {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Builder
-    public Review(Order order) {
-        this.order = order;
-        this.reviewContent = "";
-        this.rating = 5;
-        this.isAnalyzed = false;
-        this.reviewStatus = ReviewStatus.ACTIVE;
-        this.createdAt = LocalDateTime.now();
+    // 연관관계 편의 메소드
+    public void addImage(ReviewImage image) {
+        this.images.add(image);
     }
 
     // 리뷰 내용 작성

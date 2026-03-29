@@ -17,6 +17,7 @@ import com.ssafy.a108.domain.review.repository.ReviewLikeRepository;
 import com.ssafy.a108.domain.review.repository.ReviewRepository;
 import com.ssafy.a108.global.error.BusinessException;
 import com.ssafy.a108.global.error.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
@@ -28,6 +29,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class ReviewService {
 
     private final OrderRepository orderRepository;
@@ -47,6 +49,7 @@ public class ReviewService {
 
     @Transactional
     public ReviewResponse createReview(Integer customerId, CreateReviewRequest request) {
+        log.info("[ReviewService] createReview - customerId: {}, orderId: {}", customerId, request.getOrderId());
         if (request.getReviewContent() == null || request.getReviewContent().isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST);
         }
@@ -86,9 +89,11 @@ public class ReviewService {
             throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS);
         }
 
+        log.info("[ReviewService] Writing content to reviewId: {}", review.getReviewId());
         review.writeContent(request.getReviewContent().trim(), request.getRating().shortValue());
 
         List<ReviewImage> savedImages = saveImagesIfPresent(review, request.getImages());
+        log.info("[ReviewService] Saved {} images for reviewId: {}", savedImages.size(), review.getReviewId());
 
         return ReviewResponse.builder()
                 .reviewId(review.getReviewId())
@@ -112,8 +117,12 @@ public class ReviewService {
     private List<ReviewImage> saveImagesIfPresent(Review review,
                                                   List<CreateReviewRequest.ImageRequest> images) {
         if (images == null || images.isEmpty()) {
+            log.info("[ReviewService] No images to save for reviewId: {}", review.getReviewId());
             return Collections.emptyList();
         }
+        
+        log.info("[ReviewService] Preparing to save {} images for reviewId: {}", images.size(), review.getReviewId());
+        
         for (CreateReviewRequest.ImageRequest image : images) {
             if (image.getSortOrder() == null || image.getSortOrder() < 1) {
                 throw new BusinessException(ErrorCode.INVALID_REQUEST);
@@ -122,18 +131,23 @@ public class ReviewService {
                 throw new BusinessException(ErrorCode.INVALID_REQUEST);
             }
         }
+        
         List<ReviewImage> reviewImages = images.stream()
-                .map(image -> ReviewImage.builder()
-                        .review(review)
-                        .imageUrl(image.getImageUrl())
-                        .sortOrder(image.getSortOrder().shortValue())
-                        .build())
+                .map(image -> {
+                    ReviewImage reviewImage = ReviewImage.builder()
+                            .review(review)
+                            .imageUrl(image.getImageUrl())
+                            .sortOrder(image.getSortOrder().shortValue())
+                            .build();
+                    review.addImage(reviewImage); // Using convenience method
+                    return reviewImage;
+                })
                 .toList();
         
-        // Add to parent to prevent orphan removal deletion
-        review.getImages().addAll(reviewImages);
+        List<ReviewImage> persistedImages = reviewImageRepository.saveAll(reviewImages);
+        log.info("[ReviewService] reviewImageRepository.saveAll completed. Persisted size: {}", persistedImages.size());
         
-        return reviewImageRepository.saveAll(reviewImages);
+        return persistedImages;
     }
 
     @Transactional(readOnly = true)

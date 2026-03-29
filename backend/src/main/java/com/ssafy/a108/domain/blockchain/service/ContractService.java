@@ -89,7 +89,7 @@ public class ContractService {
                 throw new BusinessException(ErrorCode.CONTRACT_ALREADY_EXISTS);
             }
 
-            Review review = reviewRepository.save(new Review(order));
+            Review review = reviewRepository.save(Review.builder().order(order).build());
             LocalDateTime expiredAt = order.getDeliveredAt().plusDays(3);
             String txHash = blockchainService.recordReviewContract(review, order, expiredAt);
 
