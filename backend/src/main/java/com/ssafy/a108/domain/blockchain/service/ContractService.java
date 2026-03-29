@@ -89,9 +89,9 @@ public class ContractService {
                 throw new BusinessException(ErrorCode.CONTRACT_ALREADY_EXISTS);
             }
 
-            Review review = reviewRepository.save(Review.builder().order(order).build());
+            // 블록체인 계약 기록 (Review 엔티티 없이 Order 정보로만 기록)
             LocalDateTime expiredAt = order.getDeliveredAt().plusDays(3);
-            String txHash = blockchainService.recordReviewContract(review, order, expiredAt);
+            String txHash = blockchainService.recordReviewContract(order, expiredAt);
 
             blockchainTransactionRepository.save(
                     BlockchainTransaction.builder()
@@ -106,12 +106,12 @@ public class ContractService {
                     IdempotencyKey.builder()
                             .idempotencyKey(idempotencyKey)
                             .requestType(IdempotencyRequestType.REVIEW_CONTRACT_SUBMIT)
-                            .referenceId(review.getReviewId())
+                            .referenceId(order.getOrderId()) // Reference current orderId
                             .build()
             );
 
             return ReviewContractResponse.builder()
-                    .contractId(review.getReviewId())
+                    .contractId(order.getOrderId()) // Using orderId as contract identifier for now
                     .orderId(order.getOrderId())
                     .customerId(order.getCustomer().getCustomerId())
                     .storeId(order.getStore().getStoreId())
@@ -119,7 +119,7 @@ public class ContractService {
                     .likeQuota(order.getLikeQuota())
                     .expiredAt(expiredAt)
                     .blockchainTxHash(txHash)
-                    .createdAt(review.getCreatedAt())
+                    .createdAt(LocalDateTime.now()) // Placeholder for contract creation time
                     .build();
         } catch (RuntimeException e) {
             idempotencyService.releaseReservation(idempotencyKey, IdempotencyRequestType.REVIEW_CONTRACT_SUBMIT);
@@ -146,10 +146,13 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public ReviewContractDetailResponse getReviewContractDetail(Integer userId, Integer contractId) {
-        Review review = reviewRepository.findDetailByReviewId(contractId)
+        Order order = orderRepository.findByOrderIdWithDetails(contractId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CONTRACT_NOT_FOUND));
 
-        Order order = review.getOrder();
+        if (!Boolean.TRUE.equals(order.getReviewContractAgreed())) {
+            throw new BusinessException(ErrorCode.CONTRACT_NOT_FOUND);
+        }
+
         Integer customerId = order.getCustomer().getCustomerId();
         Integer businessId = order.getStore().getBusiness().getBusinessId();
         if (!userId.equals(customerId) && !userId.equals(businessId)) {
@@ -160,50 +163,55 @@ public class ContractService {
                 ? null
                 : order.getDeliveredAt().plusDays(3);
 
-        boolean isWritten = review.getReviewContent() != null && !review.getReviewContent().isBlank();
+        boolean isWritten = reviewRepository.existsByOrder_OrderIdAndReviewContentIsNotNull(order.getOrderId());
+        String status = "ACTIVE";
+        if (isWritten) {
+            status = reviewRepository.findByOrder_OrderId(order.getOrderId())
+                    .map(r -> r.getReviewStatus().name())
+                    .orElse("ACTIVE");
+        }
 
         return ReviewContractDetailResponse.builder()
-                .contractId(review.getReviewId())
+                .contractId(order.getOrderId())
                 .orderId(order.getOrderId())
                 .storeId(order.getStore().getStoreId())
                 .storeName(order.getStore().getStoreName())
                 .rewardPool(order.getRewardPool())
                 .likeQuota(order.getLikeQuota())
-                .reviewStatus(review.getReviewStatus().name())
+                .reviewStatus(status)
                 .isWritten(isWritten)
                 .expiredAt(expiredAt)
-                .createdAt(review.getCreatedAt())
+                .createdAt(order.getDeliveredAt())
                 .build();
     }
 
     @Transactional(readOnly = true)
     public ReviewContractListResponse getReviewContractsForCustomer(Integer customerId, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Review> reviewPage = reviewRepository.findByOrder_Customer_CustomerId(customerId, pageRequest);
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "deliveredAt"));
+        Page<Order> orderPage = orderRepository.findByCustomer_CustomerIdAndReviewContractAgreedIsTrue(customerId, pageRequest);
 
-        List<ReviewContractListItem> items = reviewPage.getContent().stream()
-                .map(review -> {
-                    Order order = review.getOrder();
+        List<ReviewContractListItem> items = orderPage.getContent().stream()
+                .map(order -> {
                     LocalDateTime expiredAt = order.getDeliveredAt() == null
                             ? null
                             : order.getDeliveredAt().plusDays(3);
-                    boolean isWritten = review.getReviewContent() != null && !review.getReviewContent().isBlank();
+                    boolean isWritten = reviewRepository.existsByOrder_OrderIdAndReviewContentIsNotNull(order.getOrderId());
                     return ReviewContractListItem.builder()
-                            .contractId(review.getReviewId())
+                            .contractId(order.getOrderId())
                             .orderId(order.getOrderId())
                             .storeName(order.getStore().getStoreName())
                             .rewardPool(order.getRewardPool())
                             .likeQuota(order.getLikeQuota())
                             .isWritten(isWritten)
                             .expiredAt(expiredAt)
-                            .createdAt(review.getCreatedAt())
+                            .createdAt(order.getDeliveredAt())
                             .build();
                 })
                 .toList();
 
         return ReviewContractListResponse.builder()
                 .contracts(items)
-                .totalCount(reviewPage.getTotalElements())
+                .totalCount(orderPage.getTotalElements())
                 .page(page)
                 .size(size)
                 .build();
@@ -211,32 +219,31 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public StoreReviewContractListResponse getReviewContractsForStore(Integer businessId, Integer storeId,
-                                                                      int page, int size) {
+                                                                       int page, int size) {
         Store store = storeRepository.findByStoreId(storeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STORE_NOT_FOUND));
         if (!store.getBusiness().getBusinessId().equals(businessId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Review> reviewPage = reviewRepository.findByOrder_Store_StoreIdAndReviewContentIsNotNullAndReviewContentNot(storeId, "", pageRequest);
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "deliveredAt"));
+        Page<Order> orderPage = orderRepository.findByStore_StoreIdAndReviewContractAgreedIsTrue(storeId, pageRequest);
 
-        List<StoreReviewContractListItem> items = reviewPage.getContent().stream()
-                .map(review -> {
-                    Order order = review.getOrder();
+        List<StoreReviewContractListItem> items = orderPage.getContent().stream()
+                .map(order -> {
                     LocalDateTime expiredAt = order.getDeliveredAt() == null
                             ? null
                             : order.getDeliveredAt().plusDays(3);
-                    boolean isWritten = review.getReviewContent() != null && !review.getReviewContent().isBlank();
+                    boolean isWritten = reviewRepository.existsByOrder_OrderIdAndReviewContentIsNotNull(order.getOrderId());
                     return StoreReviewContractListItem.builder()
-                            .contractId(review.getReviewId())
+                            .contractId(order.getOrderId())
                             .orderId(order.getOrderId())
                             .customerNickname(order.getCustomer().getNickname())
                             .rewardPool(order.getRewardPool())
                             .likeQuota(order.getLikeQuota())
                             .isWritten(isWritten)
                             .expiredAt(expiredAt)
-                            .createdAt(review.getCreatedAt())
+                            .createdAt(order.getDeliveredAt())
                             .build();
                 })
                 .toList();
@@ -245,7 +252,7 @@ public class ContractService {
                 .storeId(store.getStoreId())
                 .storeName(store.getStoreName())
                 .contracts(items)
-                .totalCount(reviewPage.getTotalElements())
+                .totalCount(orderPage.getTotalElements())
                 .page(page)
                 .size(size)
                 .build();

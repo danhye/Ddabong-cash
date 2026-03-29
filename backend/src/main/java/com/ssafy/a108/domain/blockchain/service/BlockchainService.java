@@ -1,7 +1,6 @@
 package com.ssafy.a108.domain.blockchain.service;
 
 import com.ssafy.a108.domain.order.entity.Order;
-import com.ssafy.a108.domain.review.entity.Review;
 import com.ssafy.a108.infra.blockchain.ReviewRewardContract;
 import com.ssafy.a108.infra.blockchain.RewardTokenContract;
 import org.springframework.stereotype.Service;
@@ -20,9 +19,9 @@ public class BlockchainService {
         this.rewardTokenContract = rewardTokenContract;
     }
 
-    public String recordReviewContract(Review review, Order order, LocalDateTime expiredAt) {
+    public String recordReviewContract(Order order, LocalDateTime expiredAt) {
         return reviewRewardContract.recordReviewContract(
-                review.getReviewId(),
+                order.getOrderId(), // Use orderId as reviewId placeholder on-chain
                 order.getOrderId(),
                 order.getCustomer().getCustomerId(),
                 order.getStore().getStoreId(),

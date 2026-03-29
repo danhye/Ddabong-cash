@@ -15,7 +15,6 @@ import com.ssafy.a108.domain.order.entity.OrderStatus;
 import com.ssafy.a108.domain.order.repository.OrderItemRepository;
 import com.ssafy.a108.domain.order.repository.OrderRepository;
 import com.ssafy.a108.domain.review.repository.ReviewLikeRepository;
-import com.ssafy.a108.domain.review.entity.Review;
 import com.ssafy.a108.domain.review.repository.ReviewRepository;
 import com.ssafy.a108.domain.settlement.entity.Settlement;
 import com.ssafy.a108.domain.settlement.repository.SettlementRepository;
@@ -223,24 +222,17 @@ public class OrderServiceImpl implements OrderService {
                 if (redisService.acquireLock(lockKey, lockValue,
                         Duration.ofSeconds(10))) {
                     try {
-                        // 빈 Review 생성
-                        Review review = Review.builder()
-                                .order(order)
-                                .build();
-                        reviewRepository.save(review);
-
                         // 블록체인 계약 기록
                         LocalDateTime expiredAt = order.getDeliveredAt().plusDays(3);
-                        String txHash = blockchainService.recordReviewContract(
-                                review, order, expiredAt);
+                        String txHash = blockchainService.recordReviewContract(order, expiredAt);
 
-                        // blockchain_transactions 저장
+                        // blockchain_transactions 저장 (orderId 기반)
                         blockchainTransactionRepository.save(
                                 BlockchainTransaction.builder()
                                         .txHash(txHash)
                                         .contractAddress(blockchainService.getContractAddress())
                                         .txType(BlockchainTxType.REVIEW_CONTRACT)
-                                        .referenceId(review.getReviewId())
+                                        .referenceId(order.getOrderId())
                                         .build()
                         );
 
@@ -324,11 +316,18 @@ public class OrderServiceImpl implements OrderService {
         short likeQuota = (short) Math.floor(order.getOrderAmount() / 10000.0);
         order.agreeReviewContract(likeQuota);
 
-        // 리뷰 계약 동의 시 빈 Review 생성
-        Review review = Review.builder()
-                .order(order)
-                .build();
-        reviewRepository.save(review);
+        // 리뷰 계약 동의 시 블록체인 기록만 수행 (Review 엔티티는 작성 시점에 생성)
+        LocalDateTime expiredAt = order.getDeliveredAt().plusDays(3);
+        String txHash = blockchainService.recordReviewContract(order, expiredAt);
+
+        blockchainTransactionRepository.save(
+                BlockchainTransaction.builder()
+                        .txHash(txHash)
+                        .contractAddress(blockchainService.getContractAddress())
+                        .txType(BlockchainTxType.REVIEW_CONTRACT)
+                        .referenceId(order.getOrderId())
+                        .build()
+        );
 
         return OrderReviewAgreeResponse.builder()
                 .orderId(order.getOrderId())

@@ -76,14 +76,12 @@ public class ReviewService {
             throw new BusinessException(ErrorCode.REVIEW_PERIOD_EXPIRED);
         }
 
-        Review review = reviewRepository.findByOrder_OrderId(order.getOrderId())
-                .orElseGet(() -> {
-                    // Fail-safe: Create Review on-the-fly if it was missed during delivery
-                    Review newReview = Review.builder()
-                            .order(order)
-                            .build();
-                    return reviewRepository.save(newReview);
-                });
+        // Always create a new Review since blank reviews are no longer pre-created
+        log.info("[ReviewService] Creating new review for orderId: {}", order.getOrderId());
+        Review review = Review.builder()
+                .order(order)
+                .build();
+        review = reviewRepository.save(review);
 
         if (review.getReviewContent() != null && !review.getReviewContent().isBlank()) {
             throw new BusinessException(ErrorCode.REVIEW_ALREADY_EXISTS);
