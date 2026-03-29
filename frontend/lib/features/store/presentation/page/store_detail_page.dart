@@ -357,6 +357,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                                   price: '${menu.price.toString().replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")}원',
                                   isSoldOut: menu.menuStatus == 'SOLDOUT',
                                   onAdd: () => _addToCart(store, menu),
+                                  imageUrl: menu.menuImage,
                                 ),
                                 const Divider(),
                               ],

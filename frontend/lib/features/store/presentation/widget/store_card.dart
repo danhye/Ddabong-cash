@@ -44,11 +44,13 @@ class StoreCard extends StatelessWidget {
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(18),
                         child: Image.network(
-                          '${Env.baseUrl}/$imageUrl',
+                          imageUrl!.startsWith('http')
+                            ? imageUrl!
+                            : 'https://j14a108.p.ssafy.io$imageUrl',
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.restaurant_rounded, size: 32),
-                        ),
+                            const Icon(Icons.restaurant_rounded, size: 32),
+          ),
                       )
                     : const Icon(Icons.restaurant_rounded, size: 32),
               ),

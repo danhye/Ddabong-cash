@@ -10,6 +10,7 @@ class MenuItemTile extends StatelessWidget {
     required this.price,
     this.isSoldOut = false,
     this.onAdd,
+    this.imageUrl,
   });
 
   final String name;
@@ -17,6 +18,7 @@ class MenuItemTile extends StatelessWidget {
   final String price;
   final bool isSoldOut;
   final VoidCallback? onAdd;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +39,21 @@ class MenuItemTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: Colors.grey[300]!),
                   ),
-                  child: const Icon(Icons.fastfood_rounded, color: Colors.black26, size: 32),
+                  child: imageUrl != null && imageUrl!.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Image.network(
+                            imageUrl!.startsWith('http')
+                                ? imageUrl!
+                                : 'https://j14a108.p.ssafy.io$imageUrl',
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.fastfood_rounded, color: Colors.black26, size: 32),
+                          ),
+                        )
+                      : const Icon(Icons.fastfood_rounded, color: Colors.black26, size: 32),
                 ),
                 if (isSoldOut)
                   Container(
