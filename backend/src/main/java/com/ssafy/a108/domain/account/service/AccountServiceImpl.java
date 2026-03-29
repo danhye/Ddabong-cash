@@ -38,11 +38,6 @@ public class AccountServiceImpl implements AccountService {
     @Transactional
     public AccountAuthResponse requestAuth(Integer userId, AccountAuthRequest request) {
 
-        // 이미 계좌 등록된 경우
-        if (accountRepository.existsByUser_UserId(userId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE_ACCOUNT);
-        }
-
         // 은행코드와 계좌번호 앞 3자리 일치 검증
         String accountBankCode = request.getAccountNo().substring(0, 3);
         if (!accountBankCode.equals(request.getBankCode())) {
@@ -79,10 +74,6 @@ public class AccountServiceImpl implements AccountService {
     public AccountResponse confirmAuth(Integer userId,
                                        AccountAuthConfirmRequest request) {
 
-        // 이미 계좌 등록된 경우
-        if (accountRepository.existsByUser_UserId(userId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE_ACCOUNT);
-        }
 
         // dummy_accounts에서 userKey 조회
         DummyAccount dummyAccount = dummyAccountRepository
@@ -109,13 +100,17 @@ public class AccountServiceImpl implements AccountService {
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.USER_NOT_FOUND));
 
-        Account account = Account.builder()
-                .bankCode("999")
-                .accountNumber(encryptedAccountNo)
-                .accountHolderName(aesEncryptor.encrypt(
-                        dummyAccount.getUserId()))
-                .user(user)
-                .build();
+        // 기존 계좌 조회 또는 신규 생성
+        Account account = accountRepository.findByUser_UserId(userId)
+                .orElseGet(() -> Account.builder()
+                        .user(user)
+                        .build());
+
+        // 계좌 정보 업데이트
+        account.setBankCode("999");
+        account.setAccountNumber(encryptedAccountNo);
+        account.setAccountHolderName(aesEncryptor.encrypt(dummyAccount.getUserId()));
+        
         accountRepository.save(account);
 
         return new AccountResponse(
